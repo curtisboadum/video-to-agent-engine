@@ -3,7 +3,6 @@
 Runs entirely on-machine: faster-whisper, mlx-whisper (uvx), or the system
 `whisper` CLI. Nothing is uploaded anywhere.
 """
-import json
 import sys
 from pathlib import Path
 

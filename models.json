@@ -1,0 +1,70 @@
+{
+  "source": "https://openrouter.ai/api/v1/models",
+  "verified_at": "2026-12-07",
+  "currency": "USD",
+  "unit": "OpenRouter pricing strings, USD per token",
+  "verification": "Presence and $0/$0 pricing checked against the live public catalogue; one minimal chat completion per pinned model returned HTTP 200 with non-empty content on 2026-12-07.",
+  "voters": [
+    {
+      "role": "skeptic",
+      "id": "nvidia/nemotron-3.5-lightning:free",
+      "prompt": "0",
+      "completion": "0",
+      "context_length": 1000000
+    },
+    {
+      "role": "engineer",
+      "id": "recursive/flint-v1.1:free",
+      "prompt": "0",
+      "completion": "0",
+      "context_length": 262144
+    },
+    {
+      "role": "teacher",
+      "id": "liquid/lfm-3-1.7b:free",
+      "prompt": "0",
+      "completion": "0",
+      "context_length": 262144
+    },
+    {
+      "role": "reader",
+      "id": "particle-ai/particle-1:free",
+      "prompt": "0",
+      "completion": "0",
+      "context_length": 1048576
+    }
+  ],
+  "chairman": {
+    "role": "chairman",
+    "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "prompt": "0",
+    "completion": "0",
+    "context_length": 1000000
+  },
+  "rejected": [
+    {
+      "id": "poolside/laguna-s-2.1:free",
+      "reason": "Absent from the live catalogue on 2026-12-07 (previous pin)."
+    },
+    {
+      "id": "thinkingmachines/inkling:free",
+      "reason": "Absent from the live catalogue on 2026-12-07 (previous pin)."
+    },
+    {
+      "id": "z-ai/glm-5.2:free",
+      "reason": "Absent from the live catalogue on 2026-12-07 (previous chairman)."
+    },
+    {
+      "id": "google/gemma-4-31b-it:free",
+      "reason": "Listed at $0/$0 but returned HTTP 429 (upstream rate limit) on two smoke attempts on 2026-12-07."
+    },
+    {
+      "id": "google/gemma-4-26b-a4b-it:free",
+      "reason": "Listed at $0/$0 but returned HTTP 429 (upstream rate limit) on two smoke attempts on 2026-12-07."
+    },
+    {
+      "id": "scaledown/toolcall:free",
+      "reason": "HTTP 400 without a non-empty tools array; it cannot answer a general council prompt."
+    }
+  ]
+}

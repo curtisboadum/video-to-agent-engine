@@ -4,7 +4,6 @@ Gemini reads the YouTube URL natively on Google's side; it never sees the
 frames our local pipeline picked. Model chain falls forward through flash
 models on 429/404/RESOURCE_EXHAUSTED.
 """
-import json
 import sys
 from pathlib import Path
 

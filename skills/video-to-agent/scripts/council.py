@@ -8,8 +8,10 @@ Stage 2: each council model ranks the OTHERS' responses, anonymized as
 Stage 3: the chairman synthesizes a final answer from all opinions and
          aggregate peer rankings.
 
-Every model is passed through free_models.assert_free() before use. Paid
-credits are never spent -- fail closed.
+Every model is passed through free_models.assert_free() before use. The guard
+refuses anything not verifiably $0/$0 and fails closed; it is a price check,
+not a spend cap. The catalogue can be injected (catalogue_path=...) so tests
+run offline against a checked-in snapshot.
 
 usage:
     council.py "question or artifact to review"
@@ -24,7 +26,6 @@ import os
 import re
 import subprocess
 import sys
-import time
 import urllib.request
 from collections import defaultdict
 
@@ -39,32 +40,36 @@ class Persona(object):
         self.style = style
 
 
-# 4 voting personas + chairman. All :free. Distinct personalities on purpose:
-# they are wrong in different ways, and the disagreement is the signal.
+# 4 voting personas + chairman. All :free, pinned in this file.
+# Verified against the live OpenRouter catalogue on 2026-12-07 (see MODELS.md
+# and models.json). Free-tier quotas and model availability can change; the
+# free_models guard fails closed if a pinned ID disappears.
+# Distinct personalities on purpose: they are wrong in different ways, and the
+# disagreement is the signal.
 COUNCIL = [
     Persona("skeptic",
-            "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "nvidia/nemotron-3.5-lightning:free",
             "You are a ruthless skeptic. Assume every claim is wrong until "
             "evidence in the material supports it. Attack weak reasoning, "
             "name exactly what is unverified, and refuse flattery."),
     Persona("engineer",
-            "poolside/laguna-s-2.1:free",
+            "recursive/flint-v1.1:free",
             "You are a senior software engineer. Judge everything by whether "
             "it can be built and will run. Demand exact commands, versions, "
             "and failure modes. Flag anything that would break at runtime."),
     Persona("teacher",
-            "thinkingmachines/inkling:free",
+            "liquid/lfm-3-1.7b:free",
             "You are a patient teacher. Check that the material is complete, "
             "correctly ordered, and learnable. Find the gaps a beginner would "
             "fall into and the steps assumed but never explained."),
     Persona("reader",
-            "nvidia/nemotron-3.5-lightning:free",
+            "particle-ai/particle-1:free",
             "You are a meticulous long-document reader. Track internal "
             "consistency end to end. Catch contradictions between sections, "
             "duplicated content, and claims that quietly change meaning."),
 ]
 
-CHAIRMAN = Persona("chairman", "z-ai/glm-5.2:free",
+CHAIRMAN = Persona("chairman", "nvidia/nemotron-3-ultra-550b-a55b:free",
                    "You are the council chairman. Synthesize honestly.")
 
 
@@ -132,9 +137,9 @@ def resilient_runner(model_id, prompt):
     return opencode_runner(model_id, prompt)
 
 
-def query_model(model_id, prompt, runner=None, guard=None):
+def query_model(model_id, prompt, runner=None, guard=None, catalogue_path=None):
     runner = runner or resilient_runner
-    (guard or free_models.assert_free)(model_id)
+    (guard or free_models.make_guard(catalogue_path))(model_id)
     return runner(model_id, prompt)
 
 
@@ -236,10 +241,11 @@ def _query_all(personas, prompt_builder, runner, guard=None):
     return [r for r in results if r["response"]]
 
 
-def run_full_council(query, runner=None, models=None, chairman=None, guard=None):
+def run_full_council(query, runner=None, models=None, chairman=None, guard=None,
+                     catalogue_path=None):
     models = models if models is not None else COUNCIL
     chairman = chairman or CHAIRMAN
-    guard = guard or free_models.assert_free
+    guard = guard or free_models.make_guard(catalogue_path)
 
     # Stage 1: independent first opinions
     stage1 = _query_all(
