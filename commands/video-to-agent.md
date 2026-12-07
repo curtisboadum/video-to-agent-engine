@@ -1,5 +1,5 @@
 ---
-description: Turn a video into a tested, QA'd skill (two-reader pipeline + LLM council)
+description: Produce a proposed skill from a video for human review (two-reader pipeline + advisory LLM council)
 agent: build
 ---
 

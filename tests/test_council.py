@@ -12,12 +12,12 @@ import council
 
 
 class TestPersonas:
-    def test_five_distinct_personalities(self):
+    def test_four_distinct_voters(self):
         names = [p.name for p in council.COUNCIL]
-        assert len(names) == len(set(names)) == 4  # 4 voters + chairman
+        assert len(names) == len(set(names)) == 4  # 4 voters; chairman separate
 
-    def test_chairman_is_glm(self):
-        assert "glm" in council.CHAIRMAN.model.lower()
+    def test_chairman_is_not_a_voter(self):
+        assert council.CHAIRMAN.model not in [p.model for p in council.COUNCIL]
 
     def test_all_council_models_are_free_ids(self):
         for p in council.COUNCIL + [council.CHAIRMAN]:

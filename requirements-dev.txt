@@ -1,0 +1,4 @@
+# Development and CI dependencies. Offline test suite + linter.
+# pytest 9 requires Python >=3.10; this repo supports 3.9.
+pytest==8.4.2
+ruff==0.17.6

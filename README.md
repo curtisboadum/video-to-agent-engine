@@ -1,37 +1,83 @@
 # Video to Agent Engine
 
-Turn a video you have permission to use into a reviewable, testable procedure for an agent. The workflow compares readings, records what supports each claim, and carries the evidence and open questions into the proposed skill.
+A procedure plus deterministic helper scripts for turning a video you have
+permission to use into a proposed agent skill. The workflow compares readings,
+records what supports each claim, and carries the evidence and open questions
+into the proposal.
+
+This is not a one-command engine. The `/watch` host skill, Gemini's remote
+reading, and the target skill build are host-agent or provider work; this
+repository supplies the procedure, the coverage arithmetic, the local
+transcription helper, the free-model guard, and the council/QA plumbing.
+Nothing here installs itself.
 
 ## Try the coverage check
 
-Start with synthetic timestamps; no video, model account, API key, or network access is needed to run the check once the repo is local.
+Start with synthetic timestamps; no video, model account, API key, or network
+access is needed to run the check once the repo is local.
 
 ```sh
 python3 skills/video-to-agent/scripts/coverage.py audit \
   --duration 24 --frames '0,1,2,21,22,23'
 ```
 
-The result reports an uncovered window from **4.5 to 18.5 seconds** and recommends that range for a targeted re-scan. A coverage check identifies missing evidence; it does not establish that an interpretation is correct.
+The result reports an uncovered window from **4.5 to 18.5 seconds** and
+recommends that range for a targeted re-scan. A coverage check identifies
+missing evidence; it does not establish that an interpretation is correct.
 
 ## From video to proposed skill
 
-1. **Gather evidence.** Split long videos into chunks and collect transcript and frame notes. A separate provider-assisted reader can provide an independent interpretation if configured.
-2. **Reconcile the readings.** Write a `SPEC.md` that distinguishes corroborated claims, single-source claims, and conflicts that need review. Keep unresolved questions visible.
-3. **Build and review.** Turn supported claims into checks for the proposed skill. Keep the spec and evidence notes with the result, and review both before installing anything.
+1. **Gather evidence.** Split long videos into chunks and collect transcript and
+   frame notes. Reader A is a host-agent `/watch` run. Reader B is Gemini: a URL
+   is fetched on Google's side; **a local file is uploaded to Google and leaves
+   this machine**. Both are optional, and they are independent only when both
+   are configured.
+2. **Reconcile the readings.** Write a `SPEC.md` that distinguishes
+   corroborated claims, single-source claims, and conflicts that need review.
+   Keep unresolved questions visible.
+3. **Build and review.** Turn supported claims into checks for the proposed
+   skill. Keep the spec and evidence notes with the result. The QA council is
+   advisory; a human reviews and runs the proposal before installing anything.
 
-See the [skill guide](skills/video-to-agent/SKILL.md) for orchestration and prerequisites and the [command definition](commands/video-to-agent.md) for inputs. The full workflow uses FFmpeg/ffprobe and yt-dlp where applicable, plus the dependencies for any readers and review stages you enable. Inspect provider data-handling and costs before enabling remote processing, and use only sources you are authorised to share. Accuracy depends on source quality and the available readers.
+See the [skill guide](skills/video-to-agent/SKILL.md) for orchestration and
+prerequisites, the [command definition](commands/video-to-agent.md) for inputs,
+and the [pipeline map](map/PIPELINE.md) for what runs where.
+
+## Models and cost
+
+The council uses **four free voters plus one free chairman, currently
+verified** against the live OpenRouter catalogue. The pinned IDs, prices, and
+verification date are in [MODELS.md](MODELS.md) and
+[models.json](models.json). Every model passes a $0/$0 guard before a call; an
+unknown or paid model fails closed. Check the live catalogue with:
+
+```sh
+make verify-network
+```
+
+Free-tier quotas, rate limits, and model availability can change without
+notice. The guard is a price check, not a spend cap, and this project does not
+claim that a full run costs nothing. The full workflow also uses FFmpeg/ffprobe
+and yt-dlp where applicable, plus the dependencies for any readers and review
+stages you enable. Inspect provider data-handling and costs before enabling
+remote processing, and use only sources you are authorised to share.
 
 ## Run the tests
+
+The default suite is offline. It uses a checked-in catalogue snapshot and
+excludes network tests, so `pytest -q` does not fetch the live catalogue.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install pytest
-PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -k 'not test_build_reviewers_uses_free_models_only'
+python3 -m pip install -r requirements-dev.txt
+make verify            # ruff, offline pytest, coverage walk, compileall, links, index
+make verify-network    # live OpenRouter catalogue check (separate)
 ```
 
-The separate reviewer-selection integration test checks the OpenRouter model catalogue. The full suite can fail when a configured free model is missing from the catalogue. The local test command above excludes that check; the runtime still rejects unverified models.
+The [test suite](tests/) covers chunk planning and coverage checks, reader
+parsing, review helpers, the pinned roster, and local transcription handling. It
+does not validate every video or prove the generated skill will work without
+human review.
 
-The [test suite](tests/) covers chunk planning and coverage checks, reader parsing, review helpers, and local transcription handling. It does not validate every video or guarantee the generated skill will work without human review.
-
-[MIT license](LICENSE)
+[Security and threat model](SECURITY.md) · [MIT license](LICENSE)
