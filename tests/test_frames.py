@@ -14,6 +14,7 @@ Two rules make that invariant checkable instead of aspirational:
    and every timestamp after the seek is silently shifted. Seeking is the
    blind spot, so the command builder is asserted to never contain it.
 """
+import os
 import sys
 from pathlib import Path
 
@@ -230,6 +231,12 @@ class TestVerifyManifest:
         manifest["frames"] = []
         problems = frames.verify_manifest(manifest)
         assert any("no frames" in p.lower() for p in problems)
+
+
+# CI sets REQUIRE_FFMPEG=1 so a missing binary fails the job instead of quietly
+# skipping the only tests that exercise the real decoder.
+if os.environ.get("REQUIRE_FFMPEG") == "1" and frames.shutil.which("ffmpeg") is None:
+    raise RuntimeError("REQUIRE_FFMPEG=1 but ffmpeg is not on PATH")
 
 
 @pytest.mark.skipif(frames.shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
