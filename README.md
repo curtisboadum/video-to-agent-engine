@@ -7,23 +7,47 @@ into the proposal.
 
 This is not a one-command engine. The `/watch` host skill, Gemini's remote
 reading, and the target skill build are host-agent or provider work; this
-repository supplies the procedure, the coverage arithmetic, the local
-transcription helper, the free-model guard, and the council/QA plumbing.
-Nothing here installs itself.
+repository supplies the procedure, the deterministic frame extractor, the
+coverage arithmetic, the local transcription helper, the free-model guard, and
+the council/QA plumbing. Nothing here installs itself.
 
-## Try the coverage check
+## Try the frame extractor
 
-Start with synthetic timestamps; no video, model account, API key, or network
-access is needed to run the check once the repo is local.
+The extractor writes every decoded frame and a manifest that proves the timeline
+has no holes. It needs FFmpeg and a video you are allowed to use; no model, key,
+or network.
+
+```sh
+python3 skills/video-to-agent/scripts/frames.py extract "$VIDEO" \
+  --out /tmp/frames --fps native
+python3 skills/video-to-agent/scripts/frames.py verify /tmp/frames.json --check-files
+```
+
+It prints one line — `frames: N at native fps | first 0.000 s | last ... |
+max gap ... | gaps 0 | GAP-FREE` — or exits non-zero with the reason it could
+not. On the 60.5 s case-study clip that is **1,815 frames, first frame at
+exactly 0.000 s, maximum gap 0.033 s, zero gaps** in under two seconds.
+
+Timestamps are measured from FFmpeg's own output for the frame it wrote, never
+assumed as `i / fps`, and the command never seeks: `-ss` makes FFmpeg emit
+frames it then discards, which shifts every later timestamp (measured: 61
+logged frames for 60 written files). `--max-frames` is a budget assertion — it
+exits rather than silently dropping the tail of a long video.
+
+The coverage gate consumes the same manifest:
 
 ```sh
 python3 skills/video-to-agent/scripts/coverage.py audit \
-  --duration 24 --frames '0,1,2,21,22,23'
+  --frame-manifest /tmp/frames.json --transcript notes/transcript-segments.json
 ```
 
-The result reports an uncovered window from **4.5 to 18.5 seconds** and
-recommends that range for a targeted re-scan. A coverage check identifies
-missing evidence; it does not establish that an interpretation is correct.
+`"mode": "exact"` means a frame covers `[t, t + interval)`, so a 100 ms hole is
+reported. Passing `--frames` without `--interval` falls back to
+`"mode": "tolerant"`, which treats a frame as covering ±2.5 s and under-reports
+holes by construction; it survives only for the synthetic walkthrough.
+
+A coverage check identifies missing evidence; it does not establish that anyone
+looked at the frames or that an interpretation is correct.
 
 ## From video to proposed skill
 
@@ -91,9 +115,10 @@ make verify            # ruff, offline pytest, coverage walk, compileall, links,
 make verify-network    # live OpenRouter catalogue check (separate)
 ```
 
-The [test suite](tests/) covers chunk planning and coverage checks, reader
-parsing, review helpers, the pinned roster, and local transcription handling. It
-does not validate every video or prove the generated skill will work without
-human review.
+The [test suite](tests/) covers chunk planning, exact and tolerant coverage
+checks, the frame extractor (including an end-to-end extraction from a
+generated clip), reader parsing, review helpers, the pinned roster, and local
+transcription handling. It does not validate every video or prove the generated
+skill will work without human review.
 
 [Security and threat model](SECURITY.md) · [MIT license](LICENSE)

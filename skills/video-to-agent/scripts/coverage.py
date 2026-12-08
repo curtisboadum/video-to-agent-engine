@@ -6,13 +6,27 @@ never degrades with length: a 1-hour video is six chunks, each processed by
 its own subagent with a full frame budget.
 
 The audit invariant: every second of the video must be covered by frame
-evidence OR transcript evidence (within a tolerance), otherwise the gap is
-returned and escalates to a targeted 1 fps exhaust re-scan before any spec
-is finalized.
+evidence OR transcript evidence, otherwise the gap is returned and escalates to
+a targeted exhaust re-scan before any spec is finalized.
+
+Two audit modes, and they are not equivalent:
+
+.. code:: text
+
+    exact      --interval I   a frame covers [t, t+I). Any hole wider than 1 ms
+                              is a gap. This is the real gate.
+    tolerant   (default)      a frame covers t +/- 2.5 s. This is legacy
+                              arithmetic kept for one compatibility path; it
+                              under-reports holes by construction.
+
+Prefer ``exact``. Pass ``--frame-manifest`` (the manifest ``frames.py`` writes)
+to get exact mode with the interval and duration taken from measured data
+rather than typed by hand.
 
 usage:
     coverage.py plan <video-or-url> [--chunk-seconds 600]
-    coverage.py audit --duration S --frames t1,t2,... --transcript segments.json
+    coverage.py audit --frame-manifest notes/frames.json [--transcript segments.json]
+    coverage.py audit --duration S --frames t1,t2,... --interval 1 [--transcript ...]
 """
 import argparse
 import json
@@ -68,12 +82,46 @@ def _merge_intervals(intervals):
     return [(a, b) for a, b in merged]
 
 
+def audit_coverage_exact(duration, frame_times, interval, transcript_segments):
+    """Return every uncovered range. No tolerance, no rounding away holes.
+
+    A frame at ``t`` covers ``[t, t + interval)``: the slice of the video it
+    represents. This is the model ``frames.py`` guarantees, and it is what makes
+    "zero gaps" mean the whole timeline rather than most of it.
+    """
+    if interval is None or interval <= 0:
+        raise ValueError("exact audit requires a positive frame interval")
+
+    covered = []
+    for t in frame_times or []:
+        covered.append((float(t), float(t) + float(interval)))
+    for seg in transcript_segments or []:
+        covered.append((float(seg["start"]), float(seg["end"])))
+
+    covered = _merge_intervals([(a, b) for a, b in covered if b > a])
+
+    gaps = []
+    cursor = 0.0
+    for a, b in covered:
+        if a > cursor + 1e-3:
+            gaps.append([cursor, min(a, duration)])
+        cursor = max(cursor, b)
+        if cursor >= duration:
+            break
+    if cursor < duration - 1e-3:
+        gaps.append([cursor, duration])
+
+    return [{"start": round(max(g[0], 0.0), 3), "end": round(g[1], 3)}
+            for g in gaps if g[1] - g[0] > 1e-3]
+
+
 def audit_coverage(duration, frame_times, transcript_segments,
                    gap_tolerance=5.0):
-    """Return uncovered ranges [{start,end}] longer than gap_tolerance.
+    """Legacy tolerant audit: uncovered ranges longer than gap_tolerance.
 
-    A second is covered when it falls inside some transcript segment or
-    within half the tolerance of an extracted frame timestamp.
+    A frame is treated as covering +/- half the tolerance, which invents
+    coverage that was never captured. Kept only for the documented legacy
+    arithmetic; use :func:`audit_coverage_exact` for a real gap gate.
     """
     covered = []
     for t in frame_times:
@@ -144,8 +192,13 @@ def main(argv=None):
     p_plan.add_argument("--chunk-seconds", type=int, default=600)
 
     p_audit = sub.add_parser("audit", help="coverage audit")
-    p_audit.add_argument("--duration", type=float, required=True)
+    p_audit.add_argument("--duration", type=float,
+                         help="seconds; read from the manifest when omitted")
     p_audit.add_argument("--frames", help="comma-separated frame timestamps (s)")
+    p_audit.add_argument("--interval", type=float,
+                         help="frame interval in seconds; enables exact mode")
+    p_audit.add_argument("--frame-manifest",
+                         help="frames.json written by frames.py; exact mode")
     p_audit.add_argument("--transcript", help="JSON file of {start,end,text} segments")
 
     args = ap.parse_args(argv)
@@ -154,13 +207,39 @@ def main(argv=None):
         print(json.dumps(plan_chunks(dur, args.chunk_seconds), indent=2))
     elif args.cmd == "audit":
         frames = [float(x) for x in args.frames.split(",")] if args.frames else []
+        duration = args.duration
+        interval = args.interval
+
+        if args.frame_manifest:
+            with open(args.frame_manifest) as f:
+                manifest = json.load(f)
+            manifest_frames = [float(entry["time"])
+                               for entry in manifest.get("frames") or []]
+            if frames:
+                raise SystemExit("pass --frames or --frame-manifest, not both")
+            frames = manifest_frames
+            interval = interval or (manifest.get("extraction") or {}).get(
+                "frame_interval")
+            if duration is None:
+                duration = (manifest.get("source") or {}).get("duration")
+
+        if duration is None:
+            raise SystemExit("audit needs --duration or --frame-manifest")
+
         segs = []
         if args.transcript:
             with open(args.transcript) as f:
                 segs = json.load(f)
-        gaps = audit_coverage(args.duration, frames, segs)
+
+        if interval:
+            gaps = audit_coverage_exact(duration, frames, interval, segs)
+            mode = "exact"
+        else:
+            gaps = audit_coverage(duration, frames, segs)
+            mode = "tolerant"
+
         windows = exhaust_windows(gaps)
-        print(json.dumps({"gaps": gaps,
+        print(json.dumps({"mode": mode, "gaps": gaps,
                           "exhaust_windows": [{"start": w[0], "end": w[1]}
                                               for w in windows]}, indent=2))
     else:

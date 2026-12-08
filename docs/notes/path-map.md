@@ -11,6 +11,7 @@ The artifact is a self-contained copy. These are the path equivalents:
 | `case-study/coverage.json` | `notes/coverage.json` |
 | `case-study/notes/frames/` | `notes/frames/` |
 | `case-study/notes/frames.json` | `notes/frames.json` |
+| `case-study/notes/native-coverage.json` | `notes/native-coverage.json` |
 | `case-study/notes/contact.jpg` | `notes/contact.jpg` |
 | `case-study/notes/frame-ocr.json` | `notes/frame-ocr.json` |
 | `case-study/notes/transcript-segments.json` | `notes/transcript-segments.json` |

@@ -9,7 +9,10 @@ not a one-command engine and not a hosted service.
 What the code actually does:
 
 - plans ~10-minute chunks and probes duration with `ffprobe`;
-- audits timestamp coverage and returns gaps longer than 5 s;
+- extracts every decoded frame at measured timestamps and refuses to write a
+  manifest with a hole in it;
+- audits coverage against that manifest in exact mode, where a frame covers
+  `[t, t+interval)` and any hole wider than 1 ms is reported;
 - transcribes audio locally through faster-whisper, mlx-whisper, or the
   `whisper` CLI;
 - calls Gemini for a second reading (URL fetched by Google; a local file is
@@ -23,7 +26,7 @@ What the code actually does:
 What it does **not** do:
 
 - bundle Reader A (`/watch` is a host-agent skill);
-- build or install the target skill for you (that is Stage 7-9 of the skill
+- build or install the target skill for you (that is Stage 8-10 of the skill
   procedure, run by a host agent and reviewed by a human);
 - guarantee privacy, correctness, coverage, or $0 cost;
 - sandbox generated skills or scan media.
@@ -31,6 +34,10 @@ What it does **not** do:
 ## System map
 
 ```
+frames.py extract -> notes/frames/ + frames.json (gap-free manifest)
+        |
+        +--> coverage.py audit --frame-manifest (exact gap gate)
+        |
 coverage.py plan -> chunks
         |
         +--> Reader A (host /watch) ---------> notes/claude-pass-*.md
@@ -67,10 +74,11 @@ instead of substituting. Free-tier quotas and model availability can change.
 - `/watch` is a host-agent skill; its network behaviour depends on that host.
 - The Gemini reader is a thin client over Google's API; Google's retention
   terms apply.
-- The uncommitted local Stage 2b `video-shots` reader was **not ported**. Its
-  patch hardcodes `~/.claude/skills/video-shots` and is not portable. The patch
-  is preserved as evidence outside this repository. No external reader is
-  required for the default path.
+- The external `video-shots` shot detector is **not bundled**. Its patch
+  hardcodes `~/.claude/skills/video-shots` and is not portable. Deterministic
+  machine evidence is now produced natively by `frames.py` (measured frame
+  timestamps, zero-gap coverage); shot-boundary and motion measurement stay out
+  of scope. No external reader is required for the default path.
 
 ## File index
 
@@ -92,11 +100,13 @@ Every tracked file is listed here; `_tools/index.py --check` enforces it.
 | `VERIFICATION.md` | Baseline failure, post-change evidence, known limits |
 | `_tools/coverage_walk.py` | Runs the documented synthetic audit and asserts 4.5-18.5 s |
 | `_tools/doctor.py` | Reports python, ffmpeg, ffprobe, yt-dlp, opencode |
+| `_tools/frames_walk.py` | Verifies the checked-in manifest proves gap-free coverage |
 | `_tools/index.py` | Checks CONTEXT.md completeness and empty directories |
 | `_tools/links.py` | Checks relative Markdown links resolve to tracked paths |
 | `commands/video-to-agent.md` | Command definition and argument handling |
 | `contracts/council.md` | Council inputs, outputs, check, failure modes |
 | `contracts/coverage.md` | Coverage inputs, outputs, check, failure modes |
+| `contracts/frames.md` | Extractor guarantee, manifest schema, why it never seeks |
 | `contracts/qa.md` | QA gate inputs, outputs, check, failure modes |
 | `map/PIPELINE.md` | Stage map with privacy, cost, and availability effects |
 | `models.json` | Machine-readable pinned roster and rejected candidates |
@@ -105,14 +115,16 @@ Every tracked file is listed here; `_tools/index.py --check` enforces it.
 | `requirements-optional.txt` | Pinned google-genai for local-file Gemini upload |
 | `skills/video-to-agent/SKILL.md` | The procedure (Stages 0-9) and limits |
 | `skills/video-to-agent/scripts/council.py` | 3-stage council, pinned roster, guard |
-| `skills/video-to-agent/scripts/coverage.py` | Chunk planning and coverage audit |
+| `skills/video-to-agent/scripts/coverage.py` | Chunk planning and exact/tolerant coverage audit |
+| `skills/video-to-agent/scripts/frames.py` | Deterministic gap-free frame extraction and manifest verification |
 | `skills/video-to-agent/scripts/free_models.py` | $0 guard and catalogue injection |
 | `skills/video-to-agent/scripts/gemini_review.py` | Reader B client (URL or upload) |
 | `skills/video-to-agent/scripts/qa_council.py` | Advisory QA gate over SPEC + artifact |
 | `skills/video-to-agent/scripts/whisper_local.py` | Local ASR backend selection |
 | `tests/fixtures/openrouter-models.json` | Checked-in catalogue snapshot for offline tests |
 | `tests/test_council.py` | Personas, ranking parse, aggregation, stubbed stages |
-| `tests/test_coverage.py` | Chunk plan and coverage arithmetic |
+| `tests/test_coverage.py` | Chunk plan and coverage arithmetic, exact vs tolerant |
+| `tests/test_frames.py` | Extractor: measured timestamps, gap arithmetic, budget refusal, real ffmpeg run |
 | `tests/test_free_models.py` | Pricing guard behavior |
 | `tests/test_gemini_review.py` | Key resolution, chain fallback, upload routing |
 | `tests/test_network_catalogue.py` | Live catalogue check (`network` marker) |
@@ -130,6 +142,8 @@ Every tracked file is listed here; `_tools/index.py --check` enforces it.
 make venv
 make verify
 make verify-network
+make frames
+make frames-check
 make doctor
 make case-study
 ```

@@ -15,6 +15,7 @@ for f in \
   "$ART/notes/coverage.json" \
   "$ART/notes/frames.json" \
   "$ART/notes/frames.sha256" \
+  "$ART/notes/native-coverage.json" \
   "$ART/notes/contact.jpg" \
   "$ART/notes/contact.sha256" \
   "$ART/notes/frame-ocr.json" \
@@ -81,20 +82,37 @@ for at, phrase in [
                for key, value in cue_map.items()):
         raise SystemExit("VTT timeline missing %s at %s" % (phrase, at))
 
-# Coverage: no gaps and no exhaust windows.
+# Coverage: exact mode, no gaps and no exhaust windows.
 coverage = json.loads((art / "notes" / "coverage.json").read_text())
+if coverage.get("mode") != "exact":
+    raise SystemExit("coverage.json is not in exact mode: %r" % coverage.get("mode"))
 if coverage.get("gaps") != []:
     raise SystemExit("coverage gaps present: %r" % coverage.get("gaps"))
 if coverage.get("exhaust_windows") != []:
     raise SystemExit("coverage exhaust windows present: %r" % coverage.get("exhaust_windows"))
 
-# Frames: all 61 declared files exist, in order.
-frames = json.loads((art / "notes" / "frames.json").read_text())
+# Frames: the manifest frames.py wrote, re-verified here without importing it.
+frame_manifest = json.loads((art / "notes" / "frames.json").read_text())
+frames = frame_manifest.get("frames") or []
+if frame_manifest.get("schema") != 1:
+    raise SystemExit("frame manifest schema is not 1")
 if len(frames) != 61:
     raise SystemExit("expected 61 frame entries, got %d" % len(frames))
+if frame_manifest.get("frame_count") != 61:
+    raise SystemExit("frame_count disagrees with the frame list")
+
+extraction = frame_manifest.get("extraction") or {}
+interval = extraction.get("frame_interval")
+if not isinstance(interval, (int, float)) or interval <= 0:
+    raise SystemExit("frame manifest has no positive frame_interval")
+if extraction.get("seek") is not None:
+    raise SystemExit("frame manifest records a seek; timestamps would have drifted")
+
 for idx, entry in enumerate(frames):
-    if entry["time"] != idx:
-        raise SystemExit("frame time mismatch at %d" % idx)
+    if entry["index"] != idx:
+        raise SystemExit("frame index mismatch at %d" % idx)
+    if abs(entry["time"] - idx) > 1e-6:
+        raise SystemExit("frame time mismatch at %d: %r" % (idx, entry["time"]))
     path = art / "notes" / "frames" / entry["file"]
     if not path.exists():
         raise SystemExit("missing frame %s" % entry["file"])
@@ -107,6 +125,33 @@ for idx in (23, 26, 49):
     name = "frame_t00m%02ds.jpg" % idx
     if frames[idx]["file"] != name:
         raise SystemExit("frame manifest mismatch at %d" % idx)
+
+# The 1 fps pass must prove it spans the whole clip.
+f_cov = frame_manifest.get("coverage") or {}
+if f_cov.get("complete") is not True or f_cov.get("gaps") != []:
+    raise SystemExit("1 fps manifest does not prove gap-free coverage")
+if f_cov.get("first") != 0.0:
+    raise SystemExit("first frame is not at 0.000 s")
+duration = (frame_manifest.get("source") or {}).get("duration")
+if f_cov["last"] + interval < duration - 1e-6:
+    raise SystemExit("last frame does not reach the end of the source")
+
+# The native pass attests that every decoded frame was extracted: proof there
+# is no interval the video passes through unseen, at a density that would be
+# 36 MB of JPEGs in the repository.
+media_hash = hashlib.sha256((art / "media" / "studio-demo.mp4").read_bytes()).hexdigest()
+native = json.loads((art / "notes" / "native-coverage.json").read_text())
+n_cov = native.get("coverage") or {}
+if n_cov.get("complete") is not True or n_cov.get("gaps") != []:
+    raise SystemExit("native attestation does not prove gap-free coverage")
+if n_cov.get("first") != 0.0:
+    raise SystemExit("native attestation does not start at 0.000 s")
+if n_cov.get("count") != (native.get("source") or {}).get("declared_frame_count"):
+    raise SystemExit("native frame count disagrees with the container")
+if (native.get("source") or {}).get("sha256") != media_hash:
+    raise SystemExit("native attestation is for a different source")
+if (native.get("extraction") or {}).get("seek") is not None:
+    raise SystemExit("native attestation records a seek")
 if not (art / "notes" / "contact.jpg").exists():
     raise SystemExit("missing contact sheet")
 ocr = json.loads((art / "notes" / "frame-ocr.json").read_text())
@@ -129,8 +174,9 @@ for at, phrase in [
                for s in segments):
         raise SystemExit("segments missing %s at %s" % (phrase, at))
 
-# Recompute coverage from the 1 fps frames and transcript segments.
-covered = [(float(i) - 2.5, float(i) + 2.5) for i in range(61)]
+# Recompute coverage from the 1 fps frames and transcript segments, exactly:
+# a frame covers [t, t + interval), so any hole wider than 1 ms is a failure.
+covered = [(float(i), float(i) + interval) for i in range(61)]
 covered += [(float(s["start"]), float(s["end"])) for s in segments]
 covered.sort()
 merged = []
@@ -142,12 +188,12 @@ for start, end in covered:
 gaps = []
 cursor = 0.0
 for start, end in merged:
-    if start > cursor:
+    if start > cursor + 1e-3:
         gaps.append([cursor, start])
     cursor = max(cursor, end)
-if cursor < 60.5:
+if cursor < 60.5 - 1e-3:
     gaps.append([cursor, 60.5])
-gaps = [g for g in gaps if g[1] - g[0] > 5.0]
+gaps = [g for g in gaps if g[1] - g[0] > 1e-3]
 if gaps:
     raise SystemExit("recomputed coverage gaps: %r" % gaps)
 

@@ -1,12 +1,14 @@
 PY = $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
 VENV ?= .venv
 
-.PHONY: help venv verify verify-network doctor lint test coverage compile links index artifact-check case-study clean
+.PHONY: help venv verify verify-network doctor lint test coverage frames frames-check compile links index artifact-check case-study clean
 
 help:
 	@echo "make venv           create .venv and install requirements-dev.txt"
-	@echo "make verify         offline checks: ruff, pytest, coverage walk, compileall, links, index"
+	@echo "make verify         offline checks: ruff, pytest, coverage walk, frames walk, compileall, links, index"
 	@echo "make verify-network live OpenRouter catalogue check (network)"
+	@echo "make frames         extract every decoded frame from the case-study clip"
+	@echo "make frames-check   verify the checked-in manifest proves gap-free coverage"
 	@echo "make doctor         report python/ffmpeg/ffprobe/yt-dlp/opencode"
 
 venv:
@@ -14,7 +16,7 @@ venv:
 	$(VENV)/bin/python -m pip install --upgrade pip
 	$(VENV)/bin/pip install -r requirements-dev.txt
 
-verify: lint test coverage compile links index artifact-check
+verify: lint test coverage frames-check compile links index artifact-check
 	@echo "verify: OK"
 
 verify-network:
@@ -31,6 +33,16 @@ test:
 
 coverage:
 	$(PY) _tools/coverage_walk.py
+
+frames:
+	$(PY) skills/video-to-agent/scripts/frames.py extract docs/media/studio-demo.mp4 \
+		--out case-study/notes/frames-native --max-width 640 \
+		--manifest case-study/notes/frames-native.json
+	$(PY) skills/video-to-agent/scripts/frames.py verify \
+		case-study/notes/frames-native.json --check-files
+
+frames-check:
+	$(PY) _tools/frames_walk.py
 
 compile:
 	$(PY) -m compileall -q skills _tools tests

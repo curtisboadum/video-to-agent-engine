@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "tool": "skills/video-to-agent/scripts/frames.py",
+  "command": "frames.py extract docs/media/studio-demo.mp4 --fps native --max-frames 4000 --max-width 320",
+  "source": {
+    "sha256": "540237fa47b58b852c873c8ebedda45dbc2a5ea6c094ac985fa23e0036ff8ca6",
+    "duration": 60.5,
+    "declared_frame_count": 1815
+  },
+  "extraction": {
+    "fps": "native",
+    "frame_interval": 0.033333,
+    "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "seek": null
+  },
+  "coverage": {
+    "count": 1815,
+    "first": 0.0,
+    "last": 60.466667,
+    "covered_end": 60.5,
+    "max_gap": 0.033334,
+    "gaps": [],
+    "complete": true
+  },
+  "note": "Full-resolution frames are not committed. Reproduce with `make frames`; the 61 readable frames in frames/ are the 1 fps pass over the same source."
+}
