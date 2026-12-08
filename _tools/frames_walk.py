@@ -22,7 +22,14 @@ sys.path.insert(0, SCRIPTS)
 import frames  # noqa: E402  (path is set up immediately above)
 
 DEFAULT = os.path.join(ROOT, "case-study-artifact", "notes", "frames.json")
+# The documented case-study values. Asserting them here is what stops this walk
+# from passing on a manifest of the right shape but the wrong evidence: a walk
+# that only re-checks the arithmetic would accept any frame count at any rate.
 EXPECTED_FIRST = 0.0
+EXPECTED_LAST = 60.0
+EXPECTED_COUNT = 61
+EXPECTED_FPS = 1.0
+EXPECTED_INTERVAL = 1.0
 
 
 def main(argv=None):
@@ -59,8 +66,26 @@ def main(argv=None):
         print("frames-walk: FAIL frame_count disagrees with the frame list",
               file=sys.stderr)
         return 1
-    if (manifest.get("extraction") or {}).get("seek") is not None:
+    extraction = manifest.get("extraction") or {}
+    if extraction.get("seek") is not None:
         print("frames-walk: FAIL manifest records a seek", file=sys.stderr)
+        return 1
+
+    if manifest.get("frame_count") != EXPECTED_COUNT:
+        print("frames-walk: FAIL expected %d frames, got %r"
+              % (EXPECTED_COUNT, manifest.get("frame_count")), file=sys.stderr)
+        return 1
+    if float(extraction.get("fps")) != EXPECTED_FPS:
+        print("frames-walk: FAIL expected fps %r, got %r"
+              % (EXPECTED_FPS, extraction.get("fps")), file=sys.stderr)
+        return 1
+    if abs(float(extraction.get("frame_interval")) - EXPECTED_INTERVAL) > 1e-9:
+        print("frames-walk: FAIL expected interval %r, got %r"
+              % (EXPECTED_INTERVAL, extraction.get("frame_interval")), file=sys.stderr)
+        return 1
+    if coverage.get("last") != EXPECTED_LAST:
+        print("frames-walk: FAIL expected last frame at %r, got %r"
+              % (EXPECTED_LAST, coverage.get("last")), file=sys.stderr)
         return 1
 
     print(

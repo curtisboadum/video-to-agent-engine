@@ -30,9 +30,16 @@ usage:
 """
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
+from pathlib import Path
+
+# frames.py sits beside this script and owns the manifest format, so the audit
+# reuses its verification rather than re-deriving what a manifest means.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import frames as frame_tools  # noqa: E402
 
 
 def _ffprobe(path):
@@ -211,17 +218,47 @@ def main(argv=None):
         interval = args.interval
 
         if args.frame_manifest:
-            with open(args.frame_manifest) as f:
-                manifest = json.load(f)
-            manifest_frames = [float(entry["time"])
-                               for entry in manifest.get("frames") or []]
             if frames:
                 raise SystemExit("pass --frames or --frame-manifest, not both")
+
+            manifest_path = Path(args.frame_manifest)
+            # A manifest is a claim about frames on disk. Checking the claim
+            # without checking the frames lets the manifest outlive the JPEGs
+            # it describes, which is the evidence gap this gate exists to
+            # catch: timestamps alone would still audit "clean".
+            problems = frame_tools.verify_file(manifest_path, check_files=True)
+            if problems:
+                for problem in problems:
+                    print("coverage: FAIL %s" % problem, file=sys.stderr)
+                raise SystemExit(1)
+
+            with open(manifest_path, encoding="utf-8") as handle:
+                manifest = json.load(handle)
+            manifest_frames = [float(entry["time"])
+                               for entry in manifest.get("frames") or []]
             frames = manifest_frames
-            interval = interval or (manifest.get("extraction") or {}).get(
-                "frame_interval")
-            if duration is None:
-                duration = (manifest.get("source") or {}).get("duration")
+
+            measured = (manifest.get("extraction") or {}).get("frame_interval")
+            if not isinstance(measured, (int, float)) or measured <= 0:
+                raise SystemExit(
+                    "the manifest has no positive frame_interval, so exact "
+                    "coverage cannot be computed from it"
+                )
+            if interval is not None and abs(interval - measured) > 1e-9:
+                raise SystemExit(
+                    "--interval %r disagrees with the manifest's measured %r; "
+                    "the manifest is the evidence, not the flag" % (interval, measured)
+                )
+            interval = measured
+
+            source = manifest.get("source") or {}
+            manifest_end = source.get("video_duration") or source.get("duration")
+            if duration is not None and abs(duration - manifest_end) > 1e-6:
+                raise SystemExit(
+                    "--duration %r disagrees with the manifest's source duration %r"
+                    % (duration, manifest_end)
+                )
+            duration = manifest_end
 
         if duration is None:
             raise SystemExit("audit needs --duration or --frame-manifest")
