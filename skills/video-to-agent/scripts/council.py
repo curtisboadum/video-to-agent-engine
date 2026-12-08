@@ -63,7 +63,7 @@ COUNCIL = [
             "correctly ordered, and learnable. Find the gaps a beginner would "
             "fall into and the steps assumed but never explained."),
     Persona("reader",
-            "particle-ai/particle-1:free",
+            "nvidia/nemotron-3.5-super-vl:free",
             "You are a meticulous long-document reader. Track internal "
             "consistency end to end. Catch contradictions between sections, "
             "duplicated content, and claims that quietly change meaning."),

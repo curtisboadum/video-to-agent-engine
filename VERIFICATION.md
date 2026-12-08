@@ -1,7 +1,7 @@
 # Verification
 
-Date: 2026-12-07. Host: macOS, system Python 3.9.6. Worktree branch:
-`hardening/trust-and-evidence`, baseline `60ebc5a`.
+Date: 2026-12-07 (baseline); roster recheck 2026-12-08. Host: macOS, system Python
+3.9.6. Worktree branch: `hardening/trust-and-evidence`, baseline `60ebc5a`.
 
 This file records what was actually run. It does not claim a CI run: the
 workflows are committed but have not executed yet.
@@ -82,18 +82,35 @@ python3 skills/video-to-agent/scripts/coverage.py audit \
 
 Output: one gap and one exhaust window, `4.5` to `18.5`.
 
+## Council and QA smoke (2026-12-08)
+
+These are plumbing checks, not the case-study run.
+
+- `council.py "Reply with exactly OK." --json`: exit 0. Four stage-1 responses,
+  four peer rankings, and a chairman synthesis of 680 characters. The four
+  voters and the chairman all returned non-empty content.
+- `qa_council.py --spec /tmp/qa-spec.md --artifact /tmp/qa-artifact.md
+  --threshold 7`: exit 1, verdict `REJECT`, two reviewers ran, one reported a
+  critical issue. This is the gate rejecting a deliberately incomplete artifact,
+  not a passing case study.
+- No paid model was called.
+- The full video-to-skill run is still pending; it needs a source video and the
+  case-study artifacts.
+
 ## Roster verification
 
 - Pinned voters: `nvidia/nemotron-3.5-lightning:free`,
   `recursive/flint-v1.1:free`, `liquid/lfm-3-1.7b:free`,
-  `particle-ai/particle-1:free`.
+  `nvidia/nemotron-3.5-super-vl:free`.
 - Pinned chairman: `nvidia/nemotron-3-ultra-550b-a55b:free`.
 - All five were present at `prompt=0`, `completion=0` in the live catalogue on
-  2026-12-07 and answered a minimal chat completion with HTTP 200 and
-  non-empty content.
-- Rejected candidates: both Gemma 4 free models returned HTTP 429 upstream on
-  two attempts; `scaledown/toolcall:free` returned HTTP 400 because it requires
-  a non-empty `tools` array. Details: `MODELS.md`, `models.json`.
+  2026-12-08. The actual `council.http_runner` returned non-empty content for all
+  five on that date.
+- Rejected candidates: `particle-ai/particle-1:free` returned repeated HTTP 429
+  and its `opencode` fallback hung for 608.2 s before returning empty; it was
+  replaced. Both Gemma 4 free models returned HTTP 429 upstream on two attempts;
+  `scaledown/toolcall:free` returned HTTP 400 because it requires a non-empty
+  `tools` array. Details: `MODELS.md`, `models.json`.
 - Offline: `tests/test_roster.py` proves the four-voter + one-chairman shape,
   $0/$0 fixture pricing, injected-catalogue operation with cache/fetch calls
   forced to fail, and fail-closed behavior when a pinned ID is removed.
@@ -101,8 +118,8 @@ Output: one gap and one exhaust window, `4.5` to `18.5`.
   catalogue.
 
 No paid model was called and no media was uploaded. The only model traffic was
-a small number of minimal completions per candidate (at most 200 tokens each)
-to check availability.
+minimal availability completions. The 608.2 s `opencode` fallback was a failed
+free-model path, not a paid call; it is why the roster was changed.
 
 ## Known limits
 
