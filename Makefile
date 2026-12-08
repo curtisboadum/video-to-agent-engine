@@ -1,7 +1,7 @@
 PY = $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
 VENV ?= .venv
 
-.PHONY: help venv verify verify-network doctor lint test coverage frames frames-check compile links index artifact-check case-study clean
+.PHONY: help venv verify verify-network doctor lint test coverage frames frames-check mutation compile links index artifact-check case-study clean
 
 help:
 	@echo "make venv           create .venv and install requirements-dev.txt"
@@ -9,6 +9,7 @@ help:
 	@echo "make verify-network live OpenRouter catalogue check (network)"
 	@echo "make frames         extract every decoded frame from the case-study clip"
 	@echo "make frames-check   verify the checked-in manifest proves gap-free coverage"
+	@echo "make mutation       prove the frame tests fail when a guarantee is removed"
 	@echo "make doctor         report python/ffmpeg/ffprobe/yt-dlp/opencode"
 
 venv:
@@ -43,6 +44,11 @@ frames:
 
 frames-check:
 	$(PY) _tools/frames_walk.py
+
+# Not part of verify: it re-runs the frame suite once per mutation (~30 s) and
+# tests the tests rather than the code. CI runs it so it cannot rot.
+mutation:
+	$(PY) _tools/mutation_check.py
 
 compile:
 	$(PY) -m compileall -q skills _tools tests

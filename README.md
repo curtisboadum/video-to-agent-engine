@@ -115,6 +115,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements-dev.txt
 make verify            # ruff, offline pytest, coverage walk, compileall, links, index
+make mutation          # remove each frame guarantee; fail if the suite still passes
 make verify-network    # live OpenRouter catalogue check (separate)
 ```
 
@@ -123,5 +124,11 @@ checks, the frame extractor (including an end-to-end extraction from a
 generated clip), reader parsing, review helpers, the pinned roster, and local
 transcription handling. It does not validate every video or prove the generated
 skill will work without human review.
+
+`make mutation` exists because a green suite can be green for the wrong reason.
+It weakens each frame guarantee in turn — the gap tolerance, the stream map, the
+hash comparison, the budget, the parser anchoring — and fails if the suite still
+passes. All 12 mutations are currently killed. CI runs it, so a guarantee that
+stops being tested fails the build.
 
 [Security and threat model](SECURITY.md) · [MIT license](LICENSE)
