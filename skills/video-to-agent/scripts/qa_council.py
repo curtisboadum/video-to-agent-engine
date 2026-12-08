@@ -65,11 +65,13 @@ class Reviewer(object):
         self.style = style
 
 
+_PERSONA_MODELS = {p.name: p.model for p in council.COUNCIL}
+
 DEFAULT_REVIEWERS = [
-    Reviewer("adversarial-engineer", council.COUNCIL[1].model,
+    Reviewer("adversarial-engineer", _PERSONA_MODELS["engineer"],
              "You break builds for a living. Assume the artifact fails at "
              "runtime until proven otherwise."),
-    Reviewer("skeptical-auditor", council.COUNCIL[0].model,
+    Reviewer("skeptical-auditor", _PERSONA_MODELS["skeptic"],
              "You audit claims against evidence. Anything in the artifact "
              "not traceable to the spec is a finding."),
 ]
@@ -93,7 +95,7 @@ def parse_verdict(text):
 
 
 def run_gate(spec_text, artifact_text, reviewers=None, runner=None,
-             guard=None, threshold=7):
+             guard=None, threshold=7, catalogue_path=None):
     reviewers = reviewers if reviewers is not None else DEFAULT_REVIEWERS
     results = []
     for r in reviewers:
@@ -104,7 +106,8 @@ def run_gate(spec_text, artifact_text, reviewers=None, runner=None,
             continue
         prompt = REVIEW_PROMPT.format(style=r.style, spec=spec_text,
                                       artifact=artifact_text[:60000])
-        raw = council.query_model(r.model, prompt, runner=runner, guard=guard)
+        raw = council.query_model(r.model, prompt, runner=runner, guard=guard,
+                                  catalogue_path=catalogue_path)
         v = parse_verdict(raw)
         if v is not None:
             v["reviewer"] = r.name
@@ -136,11 +139,15 @@ def run_gate(spec_text, artifact_text, reviewers=None, runner=None,
             "reviews": results}
 
 
-def build_reviewers():
-    """Default reviewers re-resolved live; enforces :free via council guard."""
+def build_reviewers(catalogue_path=None):
+    """Resolve default reviewers and enforce :free before any model call.
+
+    The default catalogue is the live OpenRouter cache. Pass catalogue_path
+    to verify against a checked-in snapshot with no network access.
+    """
     out = []
     for r in DEFAULT_REVIEWERS:
-        free_models.assert_free(r.model)
+        free_models.assert_free(r.model, catalogue_path=catalogue_path)
         out.append(r)
     return out
 

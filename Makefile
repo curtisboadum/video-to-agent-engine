@@ -1,0 +1,46 @@
+PY = $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
+VENV ?= .venv
+
+.PHONY: help venv verify verify-network doctor lint test coverage compile links index clean
+
+help:
+	@echo "make venv           create .venv and install requirements-dev.txt"
+	@echo "make verify         offline checks: ruff, pytest, coverage walk, compileall, links, index"
+	@echo "make verify-network live OpenRouter catalogue check (network)"
+	@echo "make doctor         report python/ffmpeg/ffprobe/yt-dlp/opencode"
+
+venv:
+	python3 -m venv $(VENV)
+	$(VENV)/bin/python -m pip install --upgrade pip
+	$(VENV)/bin/pip install -r requirements-dev.txt
+
+verify: lint test coverage compile links index
+	@echo "verify: OK"
+
+verify-network:
+	$(PY) -m pytest -q -m network
+
+doctor:
+	$(PY) _tools/doctor.py
+
+lint:
+	$(PY) -m ruff check .
+
+test:
+	$(PY) -m pytest -q
+
+coverage:
+	$(PY) _tools/coverage_walk.py
+
+compile:
+	$(PY) -m compileall -q skills _tools tests
+
+links:
+	$(PY) _tools/links.py
+
+index:
+	$(PY) _tools/index.py --check
+
+clean:
+	rm -rf .pytest_cache .ruff_cache
+	find . -name __pycache__ -type d -prune -exec rm -rf {} +

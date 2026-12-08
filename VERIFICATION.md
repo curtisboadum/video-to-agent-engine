@@ -1,0 +1,154 @@
+# Verification
+
+Date: 2026-12-07 (baseline); roster recheck 2026-12-08. Host: macOS, system Python
+3.9.6. Worktree branch: `hardening/trust-and-evidence`, baseline `60ebc5a`.
+
+This file records what was actually run. It does not claim a CI run: the
+workflows are committed but have not executed yet.
+
+## Baseline (before changes)
+
+Command:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/pip install pytest ruff
+.venv/bin/python -m pytest -q
+```
+
+Result: **1 failed, 72 passed** (exit 1). Exact failure:
+
+```
+FAILED tests/test_qa_council.py::TestCouncilIntegration::test_build_reviewers_uses_free_models_only
+E  SystemExit: [free-models] FAIL CLOSED: 'poolside/laguna-s-2.1:free' not found in OpenRouter catalog. Unknown models are treated as paid.
+```
+
+Cause: the pinned roster named three models absent from the live catalogue
+(`poolside/laguna-s-2.1:free`, `thinkingmachines/inkling:free`,
+`z-ai/glm-5.2:free`). The guard failed closed, as designed; the roster was
+stale.
+
+## Red phase (new test before the fix)
+
+Command:
+
+```sh
+.venv/bin/python -m pytest -q tests/test_roster.py
+```
+
+Result: **9 failed, 1 passed** (exit 1). Representative failure:
+
+```
+TypeError: assert_free() got an unexpected keyword argument 'catalogue_path'
+```
+
+That is the intended red: the test requires catalogue injection and the
+implementation did not have it. The full log is in the review evidence folder,
+not in this repository.
+
+## Post-change checks
+
+All commands were run from the worktree root with `.venv/bin/python` (pytest
+8.4.2, ruff 0.17.6 from `requirements-dev.txt`).
+
+| Command | Exit | Output |
+|---|---|---|
+| `python -m ruff check .` | 0 | `All checks passed!` |
+| `python -m pytest -q` | 0 | `85 passed, 1 deselected` |
+| `python -m pytest -q -m network` | 0 | `1 passed, 85 deselected` |
+| `python _tools/coverage_walk.py` | 0 | `coverage-walk: OK gap 4.5-18.5 s (synthetic)` |
+| `python -m compileall -q skills _tools tests` | 0 | no output |
+| `python _tools/links.py` | 0 | `links: OK (15 relative links)` |
+| `python _tools/index.py --check` | 0 | `index: OK (41 files, CONTEXT.md complete, no empty dirs)` |
+| `python _tools/doctor.py` | 0 | python 3.9.6; ffmpeg/ffprobe 9.1; yt-dlp 2026.10.26; opencode v2.4.5; google-genai and faster-whisper not installed |
+| `make verify` | 0 | runs the six offline checks above |
+
+Negative check: a temporary tracked Markdown file with a link to a missing file
+made `_tools/links.py` exit 1, and an untracked index entry made
+`_tools/index.py --check` exit 1. Both tools passed again after the temporary
+file was removed. The checks are not vacuous.
+
+The default `pytest` run excludes the live catalogue test through
+`pyproject.toml` (`addopts = "-m 'not network'"`). The network test lives in
+`tests/test_network_catalogue.py` and is selected explicitly with `-m network`.
+
+The exact acceptance command also passes unchanged:
+
+```sh
+python3 skills/video-to-agent/scripts/coverage.py audit \
+  --duration 24 --frames '0,1,2,21,22,23'
+```
+
+Output: one gap and one exhaust window, `4.5` to `18.5`.
+
+## Council and QA smoke (2026-12-08)
+
+These are plumbing checks, not the case-study run.
+
+- `council.py "Reply with exactly OK." --json`: exit 0. Four stage-1 responses,
+  four peer rankings, and a chairman synthesis of 680 characters. The four
+  voters and the chairman all returned non-empty content.
+- `qa_council.py --spec /tmp/qa-spec.md --artifact /tmp/qa-artifact.md
+  --threshold 7`: exit 1, verdict `REJECT`, two reviewers ran, one reported a
+  critical issue. This is the gate rejecting a deliberately incomplete artifact,
+  not a passing case study.
+- No paid model was called.
+- The full video-to-skill run is still pending; it needs a source video and the
+  case-study artifacts.
+
+## Dependency audit (Python 3.12)
+
+- Created a Python 3.12.13 venv and installed `requirements-dev.txt`; the marker
+  selected pytest 9.0.3.
+- `pytest -q`: **85 passed, 1 deselected**.
+- `pip-audit -r requirements-dev.txt`: **No known vulnerabilities found**.
+- Python 3.9 remains on pytest 8.4.2 (`PYSEC-2026-1845`); the 3.9 matrix is a
+  compatibility test, not the security-audited path. See the known limits.
+
+## Roster verification
+
+- Pinned voters: `nvidia/nemotron-3.5-lightning:free`,
+  `recursive/flint-v1.1:free`, `liquid/lfm-3-1.7b:free`,
+  `nvidia/nemotron-3.5-super-vl:free`.
+- Pinned chairman: `nvidia/nemotron-3-ultra-550b-a55b:free`.
+- All five were present at `prompt=0`, `completion=0` in the live catalogue on
+  2026-12-08. The actual `council.http_runner` returned non-empty content for all
+  five on that date.
+- Rejected candidates: `particle-ai/particle-1:free` returned repeated HTTP 429
+  and its `opencode` fallback hung for 608.2 s before returning empty; it was
+  replaced. Both Gemma 4 free models returned HTTP 429 upstream on two attempts;
+  `scaledown/toolcall:free` returned HTTP 400 because it requires a non-empty
+  `tools` array. Details: `MODELS.md`, `models.json`.
+- Offline: `tests/test_roster.py` proves the four-voter + one-chairman shape,
+  $0/$0 fixture pricing, injected-catalogue operation with cache/fetch calls
+  forced to fail, and fail-closed behavior when a pinned ID is removed.
+- Live: `pytest -q -m network` checks the same IDs against the current public
+  catalogue.
+
+No paid model was called and no media was uploaded. The only model traffic was
+minimal availability completions. The 608.2 s `opencode` fallback was a failed
+free-model path, not a paid call; it is why the roster was changed.
+
+## Known limits
+
+- CI has not run. The workflows (`ci.yml` 3.9/3.13 matrix, `network.yml`
+  manual, gitleaks + pip-audit) are committed but unverified on GitHub. No
+  Pages workflow is present in this repository.
+- "Offline" means the network test is deselected, not that the machine was
+  firewalled. No network namespace was used.
+- Python 3.13 was not executed locally; only 3.9.6 was run here.
+- Python 3.9 installs pytest 8.4.2, which is affected by PYSEC-2026-1845. The
+  security job installs the marked requirements on Python 3.12 (pytest 9.0.3)
+  and audits that environment. The 3.9 matrix is a compatibility test, not the
+  security-audited path.
+- `requirements-optional.txt` pins `google-genai==1.47.0` (last release
+  declaring Python >=3.9), but it was not installed or exercised in this
+  verification.
+- `make verify-network` reads the public catalogue only; it does not run a
+  council completion.
+- The coverage walkthrough is synthetic and proves the arithmetic, not coverage
+  of a real video.
+- No full video-to-skill run was performed as part of this verification.
+- The Gemini local-file upload path is covered by a fake client in tests; it
+  was not exercised against Google.

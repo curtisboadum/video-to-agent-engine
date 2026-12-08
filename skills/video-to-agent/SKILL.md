@@ -1,14 +1,15 @@
 ---
 name: video-to-agent
-description: Turn any video (YouTube URL or local file) into a tested, QA'd, installed skill. Two independent readers watch the video (/watch local frames+transcript, Gemini native URL read), an LLM council of free models with distinct personalities cross-examines both readings into one labeled SPEC.md, a coverage audit guarantees no blind spots, then the target skill is built under TDD and gated by adversarial QA before install. Use when the user pastes a video link and says "build this", "turn this into a skill", "learn from this video", "make an agent out of this", or wants style/retention analysis of a video.
+description: Turn a video you have permission to use into a proposed skill for human review. Two readers when both are configured (/watch host run with local frames+transcript, Gemini native read; a local file uploaded to Gemini leaves the machine), an LLM council of pinned free models cross-examines the readings into one labeled SPEC.md. The coverage audit flags gaps longer than 5 s; it does not prove an interpretation. The target skill is built under TDD and gated by an advisory QA council before a human reviews and runs it. Use when the user pastes a video link and says "build this", "turn this into a skill", "learn from this video", "make an agent out of this", or wants style/retention analysis of a video.
 license: MIT
 ---
 
 # video-to-agent
 
-Two independent readers watch the same video. They are wrong in different
-ways. The disagreement is exactly what gets checked. What ships is a skill
-with its own provenance attached.
+Two readers, when both are configured, watch the same video through different
+pipelines. They are wrong in different ways. The disagreement is what gets
+checked. What ships is a proposed skill with its own provenance attached, for a
+human to review and run.
 
 ## Inputs
 
@@ -30,9 +31,9 @@ with its own provenance attached.
 3. Ask the user for GOAL if not stated. Confirm scope window if they only
    care about part of the video.
 
-## Stage 1 — Reader A (local, private)
+## Stage 1 — Reader A (host `/watch`, local frames + transcript)
 
-Run the claude-video `/watch` skill per chunk:
+Run the host agent's `/watch` skill per chunk:
 
 ```bash
 /watch "$URL" --start <chunk.start> --end <chunk.end> --detail balanced --no-whisper
@@ -40,7 +41,10 @@ Run the claude-video `/watch` skill per chunk:
 
 - Talking-head content: `--detail transcript`. Terminal/code on screen:
   add `--resolution 1024`.
-- If no caption track exists, transcribe locally:
+- `/watch` is a host-agent skill, not part of this repository. It may call a
+  remote transcription API depending on its configuration; inspect that before
+  treating Reader A as local. For audio that must stay on this machine, extract
+  it and transcribe locally:
   ```bash
   python3 "$SKILL_DIR/scripts/whisper_local.py" <audio> --out notes/chunk-N-transcript.json
   ```
@@ -61,8 +65,10 @@ python3 "$SKILL_DIR/scripts/gemini_review.py" "$URL" \
 ```
 
 Gemini reads Google-side with its own frames/audio — it never sees Reader A's
-frames. Two samples: a claim in BOTH samples is evidence; a claim in one is
-the model guessing.
+frames. For a URL, Google fetches it directly. **For a local file, the file is
+uploaded to Google before Gemini reads it; the media leaves this machine.**
+Two samples: a claim in BOTH samples is evidence; a claim in one is the model
+guessing.
 
 If Gemini quota is spent: proceed with Reader A alone, mark the whole
 spec SINGLE SOURCE, say so to the user.
@@ -75,9 +81,17 @@ python3 "$SKILL_DIR/scripts/council.py" \
 ```
 
 Four free-model personas (skeptic/engineer/teacher/reader) answer
-independently, rank each other anonymized, GLM-5.2 chairmans the synthesis.
-Every model passes the free-pricing guard — paid credits are never spent,
-by construction.
+independently, rank each other anonymized, and a free chairman (Nemotron 3
+Ultra) synthesizes. The roster is pinned in `council.py` and recorded in
+`MODELS.md`/`models.json`. Every model passes the free-pricing guard before a
+call. The guard refuses any model not verifiably $0/$0 in the catalogue and
+fails closed if a pinned ID disappears; free-tier quotas and model availability
+can still change.
+
+Check the roster before a long run:
+```bash
+pytest -q -m network   # live OpenRouter catalogue check
+```
 
 ## Stage 4 — Reconcile into SPEC.md
 
@@ -93,7 +107,7 @@ keep exact strings literal; flag the archetype trap (a step that reads like
 generic documentation came from training data, not this video); end with an
 OPEN QUESTIONS list — it is the most valuable artifact in the system.
 
-## Stage 5 — Coverage audit (the no-blind-spots gate)
+## Stage 5 — Coverage audit (gap gate)
 
 ```bash
 python3 "$SKILL_DIR/scripts/coverage.py" audit \
@@ -104,7 +118,8 @@ python3 "$SKILL_DIR/scripts/coverage.py" audit \
 
 Any returned gap escalates to a targeted 1 fps exhaust re-scan via focused
 `--start/--end` `/watch` runs until the audit returns zero gaps longer than
-5 seconds. A spec written over unwatched footage is void.
+5 seconds. The audit flags missing evidence; it does not prove an
+interpretation. A spec written over unwatched footage is void.
 
 ## Stage 6 — Style & retention analyst (when GOAL includes style)
 
@@ -128,7 +143,7 @@ Build the target skill from SPEC.md:
 3. OPEN QUESTIONS: ask the user. Never silently guess.
 4. Ship `SPEC.md` + `notes/` INSIDE the new skill — provenance travels with it.
 
-## Stage 8 — QA gate
+## Stage 8 — Advisory QA gate
 
 ```bash
 python3 "$SKILL_DIR/scripts/qa_council.py" --spec SPEC.md --artifact <new-skill-dir>
@@ -136,17 +151,20 @@ python3 "$SKILL_DIR/scripts/qa_council.py" --spec SPEC.md --artifact <new-skill-
 
 Adversarial reviewers score spec_compliance / completeness / correctness /
 runnability / provenance. REJECT on critical issues, REVISE below threshold.
-Loop revise->re-run up to 3 times, then escalate to the user with the diff.
+The verdict is advisory: reviewers see text, not a running artifact. Loop
+revise->re-run up to 3 times, then escalate to the user with the diff.
 
-## Stage 9 — Run once, then install
+## Stage 9 — Run once, review, then install
 
-Run the new skill once on a real input. Fix what breaks. Then symlink into
-every harness skills dir (~/.config/opencode/skills, ~/.claude/skills,
-~/.codex/skills). Report PASS + artifacts list to the user.
+Run the proposed skill once on a real input. Fix what breaks. A human reviews
+the result and its SPEC. Only then symlink into the harness skills dirs
+(~/.config/opencode/skills, ~/.claude/skills, ~/.codex/skills). Report the QA
+result, the run result, and the artifact list to the user.
 
 ## Failure modes
 
-- No captions: Whisper-local covers audio; say so in the spec.
+- No captions: local transcription covers audio when a backend is installed;
+  say so in the spec.
 - Gemini 429s everywhere: Reader A alone; whole spec marked SINGLE SOURCE.
 - Readers disagree about everything: window too wide — narrow and rerun.
 - yt-dlp cannot reach the video (private/auth): tell the user; no fallback.
