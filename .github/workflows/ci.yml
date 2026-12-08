@@ -31,7 +31,6 @@ jobs:
         uses: FedericoCarboni/setup-ffmpeg@36c6454b5a2348e7794ba2d82a21506605921e3d
         with:
           ffmpeg-version: release
-          linking-type: static
       # The extractor's integration tests skip when ffmpeg is absent, which would
       # make a green job that never exercised them. Make that skip impossible.
       - name: Require ffmpeg
