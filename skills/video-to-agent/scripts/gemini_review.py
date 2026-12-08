@@ -24,9 +24,11 @@ import time
 WATCH_ENV_PATH = os.path.expanduser("~/.config/watch/.env")
 
 MODEL_CHAIN = [
-    "gemini-flash-latest",
-    "gemini-3.1-flash-lite",
-    "gemini-2.5-flash",
+    # Model IDs move. Re-check `GET /v1/models` before a run; the old
+    # gemini-2.5-flash ID is retired for new users.
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-3.5-flash",
 ]
 
 # per-model retry before falling to the next link in the chain
@@ -83,9 +85,13 @@ def make_video_part(source, client=None):
     if client is None:
         try:
             from google import genai
+            from google.genai import types
         except ImportError:
             sys.exit("[gemini-review] local file needs google-genai: pip install google-genai")
-        client = genai.Client(api_key=resolve_key(None))
+        client = genai.Client(
+            api_key=resolve_key(None),
+            http_options=types.HttpOptions(timeout=120000),
+        )
     f = client.files.upload(file=source)
     deadline = time.time() + 300
     while getattr(f.state, "name", "ACTIVE") == "PROCESSING" and time.time() < deadline:
@@ -129,7 +135,10 @@ def _default_generate(model, part, prompt):
         from google.genai import types
     except ImportError:
         sys.exit("[gemini-review] pip install google-genai")
-    client = genai.Client(api_key=resolve_key(None))
+    client = genai.Client(
+        api_key=resolve_key(None),
+        http_options=types.HttpOptions(timeout=120000),
+    )
     meta = types.VideoMetadata(
         fps=int(part.get("_fps", 1)),
         start_offset="%ds" % int(part.get("_start", 0)),

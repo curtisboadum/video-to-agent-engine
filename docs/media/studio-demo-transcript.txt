@@ -1,0 +1,32 @@
+Phone-agent template — actual browser studio demo
+Prospect: VoiceStudio Champion (local OmniVoice profile 51db45a9).
+Agent: Cartesia. Synthetic prospect; no real caller.
+
+00:02  Agent: Hello.
+00:03  Agent: I'm an AI sales assistant in a demo environment.
+00:07  Agent: What does your business sell?
+00:09  Prospect: Hi, we sell accounting software to small businesses. Most of our leads come from referrals.
+00:15  Agent: That sounds interesting.
+00:16  Agent: Who are your typical clients within the small business sector?
+00:23  Prospect: Can you book a meeting for me?
+00:26  Prospect: Sorry to interrupt, we also work with enterprise clients.
+        (This interrupts the booking turn. The agent does not answer the 00:23 request.)
+00:29  Agent: No problem at all. It's great to hear you also work with enterprise clients.
+00:33  Agent: What is your current sales process for reaching out to these prospects?
+00:47  Prospect: So there's no way to book a meeting?
+00:49  Agent: That's correct. I can't book meetings in this demo environment.
+00:53  Agent: But I can help you explore your sales process or any challenges you might be facing.
+00:57  Agent: What's your biggest prospecting challenge right now?
+
+Method: screen recording of the Next.js studio at 127.0.0.1:3210 with
+Playwright and Chrome's fake microphone input. The prospect audio was generated
+by the installed VoiceStudio local OmniVoice model using The Champion profile
+(profile id 51db45a9; instruct “male, young adult, high pitch, american
+accent”). The agent audio is the real Cartesia voice played by the browser. Both
+audio tracks were captured separately and mixed with a 1.5 s offset. No customer
+call is used.
+
+The 00:26 prospect line interrupts the booking turn: the 00:23 booking request is
+not answered, and the agent instead responds to the interruption. The boundary is
+re-asked at 00:47 and refused at 00:49. The UI state labels are shown in the video
+but are not frame-accurate to the audio.

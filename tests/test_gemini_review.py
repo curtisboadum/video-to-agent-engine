@@ -91,6 +91,13 @@ class TestModelChain:
         assert raised
 
 
+class TestModelChainContents:
+    def test_chain_uses_current_model_ids(self):
+        assert gr.MODEL_CHAIN[0] == "gemini-3.5-flash-lite"
+        assert "gemini-2.5-flash" not in gr.MODEL_CHAIN
+        assert len(set(gr.MODEL_CHAIN)) == len(gr.MODEL_CHAIN)
+
+
 class TestSamples:
     def test_two_samples_collected(self):
         n = []
