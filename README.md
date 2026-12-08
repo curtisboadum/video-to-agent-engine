@@ -76,7 +76,6 @@ A real 60.5 s run on the SDR phone-agent template demo: local VoiceStudio
 Champion prospect, actual Cartesia agent, 61 one-fps frames, 14 captions,
 coverage and a split QA verdict.
 
-[Open the case study](https://curtisboadum.github.io/video-to-agent-engine/) ·
 [source video](https://curtisboadum.github.io/sdr-voice-studio-demo/) ·
 [SPEC](case-study/SPEC.md) · [coverage](case-study/coverage.json) ·
 [QA](case-study/qa.json)

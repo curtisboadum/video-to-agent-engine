@@ -235,8 +235,6 @@ free-model path, not a paid call; it is why the roster was changed.
 - Main: `63c29798d203a22e7285eeb984709e8dc7e7e048`.
 - CI: run `48055497456` — success (3.9, 3.13, security, artifact check).
 - Pages: run `48055497748` — success.
-- Live page: <https://curtisboadum.github.io/video-to-agent-engine/> — HTTP 200,
-  title “Case study — SDR phone-agent template demo”.
 - Live video: HTTP 200, `video/mp4`, 1,537,959 bytes, SHA-256
   `540237fa47b58b852c873c8ebedda45dbc2a5ea6c094ac985fa23e0036ff8ca6`.
   Range `0-1023`: HTTP 206, `content-range: bytes 0-1023/1537959`.
