@@ -29,7 +29,8 @@ usage:
                              [--max-width W] [--quality Q] [--manifest PATH]
     frames.py verify  <manifest.json> [--check-files]
 
-Exit codes: 0 success, 1 verification failure, 2 usage or environment error.
+Exit codes: 0 success, 1 refusal or verification failure (SystemExit with a
+message), 2 argparse usage error.
 """
 from __future__ import annotations
 
@@ -46,10 +47,11 @@ from pathlib import Path
 SCHEMA = 1
 DEFAULT_QUALITY = 2
 SHOWINFO_TS_RE = re.compile(r"pts_time:([0-9]+(?:\.[0-9]+)?)")
-# A hole must be wider than a frame plus this fraction of a frame to count.
-# Without a small guard a 1/30 s time base rounds 0.0333333 to 0.033 and every
-# native extraction would report a spurious gap at every frame boundary.
-GAP_RATIO = 0.5
+# A hole counts when it exceeds one frame interval by more than this fraction.
+# Some tolerance is unavoidable (a 1/30 s time base rounds 0.0333333 to 0.033),
+# but it has to stay small enough that "no hole wider than one frame interval"
+# is a true statement rather than a flattering one. 5% of one interval.
+GAP_RATIO = 0.05
 EPSILON = 1e-6
 
 
