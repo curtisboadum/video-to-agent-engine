@@ -11,6 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -20,11 +21,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Ensure ffmpeg
+      # The extractor's integration tests skip when ffmpeg is absent, which
+      # would make this job green without exercising them. Fail instead.
+      - name: Require ffmpeg
         run: |
-          if ! command -v ffmpeg >/dev/null; then
-            sudo apt-get update -qq && sudo apt-get install -y ffmpeg
-          fi
+          command -v ffmpeg >/dev/null || { echo "::error::ffmpeg is missing on the runner"; exit 1; }
+          command -v ffprobe >/dev/null || { echo "::error::ffprobe is missing on the runner"; exit 1; }
           ffmpeg -version | head -1
           ffprobe -version | head -1
       - name: Install dev dependencies
