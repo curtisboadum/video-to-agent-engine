@@ -51,7 +51,8 @@ make doctor           # python, ffmpeg, ffprobe, yt-dlp, opencode
 
 ## Hard rules
 
-- Python 3.9 compatibility. No 3.10+ syntax.
+- Runtime scripts remain Python 3.9-compatible; CI tests 3.9 and 3.13. The
+  security-audited test path is Python 3.10+ (pytest 9; the 3.9 pin is legacy).
 - Never commit keys. Keep `GEMINI_API_KEY`/`OPENROUTER_API_KEY` in the
   environment or user config, never in the repository.
 - Timestamps from vision models are reconstructions. The reconciler deletes

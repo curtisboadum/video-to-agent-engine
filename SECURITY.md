@@ -116,6 +116,11 @@ the offline suite, compileall, link/index checks, gitleaks, and pip-audit.
 Pinning reduces but does not eliminate supply-chain risk; review dependency
 updates.
 
+Python 3.9 cannot install pytest 9. It uses the legacy 8.4.2 pin, which is
+affected by PYSEC-2026-1845. The security job installs the marked requirements
+on Python 3.12 (pytest 9.0.3) and audits that environment. Use Python 3.10+ for
+the security-audited path; 3.9 remains a compatibility test path only.
+
 ## Out of scope
 
 - Multi-user isolation: the scripts assume one trusted local user.
