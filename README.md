@@ -26,7 +26,8 @@ python3 skills/video-to-agent/scripts/frames.py verify /tmp/frames.json --check-
 It prints one line — `frames: N at native fps | first 0.000 s | last ... |
 max gap ... | gaps 0 | GAP-FREE` — or exits non-zero with the reason it could
 not. On the 60.5 s case-study clip that is **1,815 frames, first frame at
-exactly 0.000 s, maximum gap 0.033 s, zero gaps** in under two seconds.
+exactly 0.000 s, maximum gap 0.033 s, zero gaps** in one 1.9 s pass on the
+machine in [VERIFICATION.md](VERIFICATION.md) (36 MB at 640 px).
 
 Timestamps are measured from FFmpeg's own output for the frame it wrote, never
 assumed as `i / fps`, and the command never seeks: `-ss` makes FFmpeg emit
