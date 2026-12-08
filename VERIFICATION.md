@@ -143,9 +143,9 @@ free-model path, not a paid call; it is why the roster was changed.
   is green. No PASS is claimed.
 - Page: `docs/index.html`; the page carries the source video, captions,
   transcript, SPEC, coverage, frame manifests and both reviews.
-- Main: `6fcaf0fef8f0bb49d2a8478b0a1db3bc05a41ed8`.
-- CI: run `48053342524` — success (3.9, 3.13, security, artifact check).
-- Pages: run `48053342548` — success.
+- Main: `f86fca3879df849eaa24d74ec79eb1fae60bf56c`.
+- CI: run `48055497456` — success (3.9, 3.13, security, artifact check).
+- Pages: run `48055497748` — success.
 - Live page: <https://curtisboadum.github.io/video-to-agent-engine/> — HTTP 200,
   title “Case study — SDR phone-agent template demo”.
 - Live video: HTTP 200, `video/mp4`, 1,537,959 bytes, SHA-256
@@ -158,8 +158,11 @@ free-model path, not a paid call; it is why the roster was changed.
 - Release: <https://github.com/curtisboadum/video-to-agent-engine/releases/tag/case-study-2026-12-08>
   — source video, poster, VTT, transcript, SPEC, coverage, QA, artifact zip and
   `SHA256SUMS`; all hashes verified by downloading the release assets.
-- This VERIFICATION edit is a docs-only child of `6fcaf0f`; the tree covered by
-  the evidence is `6fcaf0f`.
+- The current tree describes the source without client deployment names. The
+  release artifact zip was refreshed from `f86fca3` and its `SHA256SUMS` was
+  re-uploaded; the video and its hash are unchanged.
+- This VERIFICATION edit is a docs-only child of `f86fca3`; the tree covered by
+  the evidence is `f86fca3`.
 
 ## Known limits
 
