@@ -6,6 +6,8 @@ must be covered by frame evidence OR transcript evidence, or it escalates.
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "skills" / "video-to-agent" / "scripts"))
 
 import coverage
@@ -95,6 +97,41 @@ class TestCoverageAudit:
         gaps = coverage.audit_coverage(self.DUR, frames, transcript,
                                        gap_tolerance=10.0)
         assert gaps == []
+
+
+class TestExactAudit:
+    """Exact mode is the real gate: a frame covers [t, t+interval), not +/-2.5 s."""
+
+    def test_half_second_tail_is_a_gap(self):
+        # 60 frames at 1 fps on a 60.5 s clip: frame 59 covers [59, 60).
+        gaps = coverage.audit_coverage_exact(
+            60.5, [float(i) for i in range(60)], 1.0, []
+        )
+        assert gaps == [{"start": 60.0, "end": 60.5}]
+
+    def test_tolerant_mode_hides_that_same_tail(self):
+        # This is the defect exact mode exists to close.
+        gaps = coverage.audit_coverage(60.5, [float(i) for i in range(60)], [])
+        assert gaps == []
+
+    def test_native_rate_covers_the_whole_clip(self):
+        times = [i / 30.0 for i in range(1815)]
+        assert coverage.audit_coverage_exact(60.5, times, 1 / 30.0, []) == []
+
+    def test_transcript_closes_a_frame_gap(self):
+        gaps = coverage.audit_coverage_exact(
+            10.0, [0.0, 1.0, 2.0], 1.0, [{"start": 3.0, "end": 10.0, "text": "x"}]
+        )
+        assert gaps == []
+
+    def test_missing_middle_second_is_reported(self):
+        times = [float(i) for i in range(10) if i != 4]
+        gaps = coverage.audit_coverage_exact(10.0, times, 1.0, [])
+        assert gaps == [{"start": 4.0, "end": 5.0}]
+
+    def test_interval_is_required(self):
+        with pytest.raises(ValueError):
+            coverage.audit_coverage_exact(10.0, [0.0], 0.0, [])
 
 
 class TestEscalation:

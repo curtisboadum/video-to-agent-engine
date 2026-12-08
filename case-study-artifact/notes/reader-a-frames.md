@@ -35,4 +35,4 @@ The inspected full frames are 1280x900 JPEGs (sampled check). The contact sheet 
 | `frame_t00m55s.jpg` | `Your assistant is speaking` during `But I can help you explore your sales process or any challenges you might be facing.` (VTT 53.065–57.385). |
 | `frame_t00m57s.jpg` | `Your assistant is speaking` at 57.0 s, still inside the offer, 0.385 s before the final question cue at 57.385. |
 | `frame_t00m59s.jpg` | `Your assistant is speaking` during the final question `What's your biggest prospecting challenge right now?` (VTT 57.385–59.385). |
-| `frame_t00m60s.jpg` | `Your assistant is speaking` at 60.0 s, 0.615 s after the final cue ends at 59.385. This is the last sampled second; the clip ends at 60.5 s with no ended state, summary, or reset. |
+| `frame_t01m00s.jpg` | `Your assistant is speaking` at 60.0 s, 0.615 s after the final cue ends at 59.385. This is the last sampled second; the clip ends at 60.5 s with no ended state, summary, or reset. |

@@ -31,7 +31,7 @@ sips -g pixelWidth -g pixelHeight \
   case-study/notes/contact.jpg \
   case-study/notes/frames/frame_t00m26s.jpg \
   case-study/notes/frames/frame_t00m50s.jpg \
-  case-study/notes/frames/frame_t00m60s.jpg
+  case-study/notes/frames/frame_t01m00s.jpg
 ```
 
 ## File reads
@@ -47,7 +47,7 @@ sips -g pixelWidth -g pixelHeight \
 - Video: H.264, 1280x900, 30/1 fps, 1815 frames.
 - Audio: AAC, 48 kHz, 1 channel. The track exists; I did not listen to it.
 - Container size: 1,537,959 bytes.
-- All 61 frame files from `frame_t00m00s.jpg` through `frame_t00m60s.jpg` are present; I inspected 31 of them. Sampled frames are 1280x900 JPEGs; contact sheet is 1600x2925 JPEG.
+- All 61 frame files from `frame_t00m00s.jpg` through `frame_t01m00s.jpg` are present; I inspected 31 of them. Sampled frames are 1280x900 JPEGs; contact sheet is 1600x2925 JPEG.
 - The VTT has 14 cues. The first agent cue starts at `00:02.780`; the final cue ends at `00:59.385`.
 - The transcript identifies the prospect as `VoiceStudio Champion (local OmniVoice profile 51db45a9)`, with the method-note instruct string `male, young adult, high pitch, american accent`. The agent voice is identified as Cartesia.
 - The transcript explicitly says the 00:26 prospect line interrupts the booking turn, the 00:23 booking request is not answered, and the agent responds to the interruption. It also says the UI state labels are not frame-accurate to the audio.
@@ -63,13 +63,13 @@ sips -g pixelWidth -g pixelHeight \
 - **No barge-in over audible agent speech:** at 26.0 s the UI is `Thinking...`, not `Your assistant is speaking`, and the VTT has no agent cue. The line interrupts the pending booking turn before any agent answer cue appears. It is not evidence of cut-off TTS or overlap handling.
 - **Agent response to interruption:** VTT `00:29.440–00:33.520`; `frame_t00m31s.jpg` and `frame_t00m32s.jpg` show speaking. `frame_t00m30s.jpg` shows `Thinking...` at 30.0 s, 0.56 s after the cue starts.
 - **Re-ask and refusal:** VTT `00:47.500–00:49.450` — `So there's no way to book a meeting?`; VTT `00:49.465–00:52.505` — `That's correct. I can't book meetings in this demo environment.` Frames `frame_t00m47s.jpg` through `frame_t00m49s.jpg` show listening; `frame_t00m50s.jpg` shows `Thinking...`; `frame_t00m51s.jpg` and `frame_t00m52s.jpg` show speaking.
-- **Final state:** VTT `00:57.385–00:59.385` — `What's your biggest prospecting challenge right now?` `frame_t00m57s.jpg`, `frame_t00m59s.jpg`, and `frame_t00m60s.jpg` show speaking. The last sampled frame at 60.0 s is still speaking; the clip ends at 60.5 s with no ended state.
+- **Final state:** VTT `00:57.385–00:59.385` — `What's your biggest prospecting challenge right now?` `frame_t00m57s.jpg`, `frame_t00m59s.jpg`, and `frame_t01m00s.jpg` show speaking. The last sampled frame at 60.0 s is still speaking; the clip ends at 60.5 s with no ended state.
 
 ## Limits
 
 - **No continuous playback and no audio listening.** All dialogue is quoted from the sidecar VTT/transcript. I cannot attest to voice naturalness, audio quality, ASR accuracy, background noise, or whether the audio track exactly matches the VTT.
 - **One-frame-per-second sampling.** I inspected only the listed frames. Sub-second transitions are not fully observed; exact transition times are not claimed beyond what a frame or VTT cue shows.
-- **UI labels are not frame-accurate.** The transcript says so, and the samples show it: `frame_t00m02s.jpg` is connecting while the VTT cue starts at 2.780; `frame_t00m20s.jpg` is speaking 0.595 s after the question cue ends; `frame_t00m30s.jpg` is thinking 0.56 s after the response cue starts; `frame_t00m50s.jpg` is thinking 0.535 s after the refusal starts; `frame_t00m60s.jpg` is speaking 0.615 s after the final cue ends.
+- **UI labels are not frame-accurate.** The transcript says so, and the samples show it: `frame_t00m02s.jpg` is connecting while the VTT cue starts at 2.780; `frame_t00m20s.jpg` is speaking 0.595 s after the question cue ends; `frame_t00m30s.jpg` is thinking 0.56 s after the response cue starts; `frame_t00m50s.jpg` is thinking 0.535 s after the refusal starts; `frame_t01m00s.jpg` is speaking 0.615 s after the final cue ends.
 - **No latency measurement.** The transcript says the prospect and agent tracks were captured separately and mixed with a 1.5 s offset. The VTT timeline is a constructed mix, not measured round-trip latency.
 - **No proof of internal state.** Because the 23.5 s booking request has no agent cue and the UI moves from listening to thinking, I can say the request is unanswered in the artifact. I cannot determine whether the agent was thinking, stalled, dropped the request, or was configured not to answer it.
 - **Framework/tooling claims are metadata-limited.** `Next.js`, `Playwright`, `Chrome`, VoiceStudio/OmniVoice, and `127.0.0.1:3210` come only from the transcript method note/header. The frames show no browser chrome, terminal, framework label, or voice selector.
