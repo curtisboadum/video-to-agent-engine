@@ -2,8 +2,13 @@
 
 Date: 2026-12-07 (baseline); roster recheck 2026-12-08; frame extractor
 2026-12-08. Host: macOS, Python 3.9.6 and 3.12.13. Worktree branch:
-`hardening/trust-and-evidence`, baseline `60ebc5a`; frame work on
-`feat/gapfree-frames`, baseline `2e62738`.
+`hardening/trust-and-evidence`, baseline `dcd1aeb`; frame work on
+`feat/gapfree-frames`, baseline `31551ff`.
+
+History note: the commits cited below were rewritten on 2026-12-08 to remove an
+assistant attribution trailer. Trees are unchanged. The SHAs in this file point
+at the rewritten commits, and the CI runs cited below executed on trees
+identical to those commits.
 
 This file records what was actually run. It does not claim a CI run: the
 workflows are committed but have not executed yet.
@@ -227,7 +232,7 @@ free-model path, not a paid call; it is why the roster was changed.
   is green. No PASS is claimed.
 - Page: `docs/index.html`; the page carries the source video, captions,
   transcript, SPEC, coverage, frame manifests and both reviews.
-- Main: `f86fca3879df849eaa24d74ec79eb1fae60bf56c`.
+- Main: `63c29798d203a22e7285eeb984709e8dc7e7e048`.
 - CI: run `48055497456` — success (3.9, 3.13, security, artifact check).
 - Pages: run `48055497748` — success.
 - Live page: <https://curtisboadum.github.io/video-to-agent-engine/> — HTTP 200,
@@ -243,15 +248,15 @@ free-model path, not a paid call; it is why the roster was changed.
   — source video, poster, VTT, transcript, SPEC, coverage, QA, artifact zip and
   `SHA256SUMS`; all hashes verified by downloading the release assets.
 - The current tree describes the source without client deployment names. The
-  release artifact zip was refreshed from `f86fca3` and its `SHA256SUMS` was
+  release artifact zip was refreshed from `63c2979` and its `SHA256SUMS` was
   re-uploaded; the video and its hash are unchanged.
-- This VERIFICATION edit is a docs-only child of `f86fca3`; the tree covered by
-  the evidence is `f86fca3`.
+- This VERIFICATION edit is a docs-only child of `63c2979`; the tree covered by
+  the evidence is `63c2979`.
 
 ## Known limits
 
-- CI has run: hardening on `5b6d7e2` (run `48032886862`) and the case study on
-  `6fcaf0f` (run `48053342524`), both with 3.9/3.13, security and the artifact
+- CI has run: hardening on `d8ce724` (run `48032886862`) and the case study on
+  `b2c46e5` (run `48053342524`), both with 3.9/3.13, security and the artifact
   check green. Pages is configured and deployed.
 - "Offline" means the network test is deselected, not that the machine was
   firewalled. No network namespace was used.
