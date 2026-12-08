@@ -1,9 +1,9 @@
 {
   "source": "https://openrouter.ai/api/v1/models",
-  "verified_at": "2026-12-07",
+  "verified_at": "2026-12-08",
   "currency": "USD",
   "unit": "OpenRouter pricing strings, USD per token",
-  "verification": "Presence and $0/$0 pricing checked against the live public catalogue; one minimal chat completion per pinned model returned HTTP 200 with non-empty content on 2026-12-07.",
+  "verification": "Presence and $0/$0 pricing checked against the live public catalogue; on 2026-12-08 the actual council.http_runner returned non-empty content for all five pinned IDs. particle-ai/particle-1:free was rejected after repeated 429 responses and a 608 s opencode fallback hang.",
   "voters": [
     {
       "role": "skeptic",
@@ -28,10 +28,10 @@
     },
     {
       "role": "reader",
-      "id": "particle-ai/particle-1:free",
+      "id": "nvidia/nemotron-3.5-super-vl:free",
       "prompt": "0",
       "completion": "0",
-      "context_length": 1048576
+      "context_length": 1000000
     }
   ],
   "chairman": {
@@ -65,6 +65,10 @@
     {
       "id": "scaledown/toolcall:free",
       "reason": "HTTP 400 without a non-empty tools array; it cannot answer a general council prompt."
+    },
+    {
+      "id": "particle-ai/particle-1:free",
+      "reason": "Repeated HTTP 429 upstream on 2026-12-08; the opencode fallback hung for 608 s. Replaced by nvidia/nemotron-3.5-super-vl:free."
     }
   ]
 }
