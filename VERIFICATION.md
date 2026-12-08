@@ -254,7 +254,8 @@ free-model path, not a paid call; it is why the roster was changed.
   check green. Pages is configured and deployed.
 - "Offline" means the network test is deselected, not that the machine was
   firewalled. No network namespace was used.
-- Python 3.13 was not executed locally; only 3.9.6 was run here.
+- Python 3.13 is now executed locally: 3.13.13 via `uv`, alongside 3.9.6 and
+  3.12.13. Each runs the full suite (65 frame tests, 152 total).
 - Python 3.9 installs pytest 8.4.2, which is affected by PYSEC-2026-1845. The
   security job installs the marked requirements on Python 3.12 (pytest 9.0.3)
   and audits that environment. The 3.9 matrix is a compatibility test, not the
@@ -264,7 +265,44 @@ free-model path, not a paid call; it is why the roster was changed.
   local-video Gemini sample did not succeed, as recorded in the case-study notes.
 - `make verify-network` reads the public catalogue only; it does not run a
   council completion.
-- The case study is one 60.5 s synthetic demo; it is not a long-video stress
-  test. The coverage walkthrough remains a separate arithmetic check.
+- The case study is one 60.5 s synthetic demo. The extractor has since been
+  run against a 30-minute synthetic source (9,000 frames, 1.8 s) and a
+  variable-frame-rate source with a 0.79 s hold (162 frames), both gap-free in
+  native mode. Sources longer than 30 minutes and real phone footage were not
+  run. The coverage walkthrough remains a separate arithmetic check.
 - The Gemini local-file upload path is covered by a fake client in tests; it
   was not exercised against Google.
+
+## Independent review round (2026-12-08)
+
+`codex exec` reviewed the extractor on a self-contained bundle with no access to
+the author's reasoning, its own clone and its own fixtures. Verdict: **REJECT**,
+14 findings (recorded in the review report outside this repo). Two were
+critical and are fixed here:
+
+- `--fps N` printed `GAP-FREE` for footage it discarded. It now prints
+  `SAMPLED`, and the contract, README and SKILL.md all say only a native pass
+  may claim the picture is covered.
+- Coverage forgave footage at both ends and accepted a container duration that
+  contradicted the stream. It is now measured from the video stream's own start
+  and end.
+
+Evidence produced after the fixes, all run on this machine:
+
+| Run | Result |
+|---|---|
+| Full suite, Python 3.9.6 / 3.12.13 / 3.13.13 | 152 passed, 1 deselected each |
+| `make verify` | exit 0 |
+| `make mutation` | 12/12 mutations killed |
+| 60.5 s case-study clip, native | 1,815 frames, 0.000 s, max gap 0.033 s, 0 gaps, 1.95 s, 36 MB |
+| 30 min @ 5 fps, native | 9,000 frames, 1.8 s, 0 gaps |
+| VFR with a 0.79 s hold, native | 162 frames, 0 gaps |
+| Audio-only tail | refused; recorded with `--allow-video-tail` |
+| Single-frame source | clean refusal, no traceback |
+| Fresh clone | `make verify` and `make frames` both exit 0 |
+
+What the mutation check found: three guarantees were untested when it was first
+run — hash comparison on a same-size edit, the decoder-error path, and the
+manifest frame-count check. Tests were added for all three before the 12/12
+result; the count mutation is now aimed at the manifest guard, because the
+extraction-time check was redundant with it.

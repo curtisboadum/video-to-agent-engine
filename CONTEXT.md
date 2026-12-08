@@ -94,15 +94,16 @@ Every tracked file is listed here; `_tools/index.py --check` enforces it.
 | `CONTEXT.md` | This system map and file index |
 | `LICENSE` | MIT license (unchanged) |
 | `MODELS.md` | Pinned roster, prices, verification date, rejected IDs |
-| `Makefile` | `venv`, `verify`, `verify-network`, `doctor` |
+| `Makefile` | `venv`, `verify`, `verify-network`, `frames`, `frames-check`, `mutation`, `doctor` |
 | `README.md` | Entry point, coverage example, test commands, claims |
 | `SECURITY.md` | Threat model and reporting path |
 | `VERIFICATION.md` | Baseline failure, post-change evidence, known limits |
-| `_tools/coverage_walk.py` | Runs the documented synthetic audit and asserts 4.5-18.5 s |
+| `_tools/coverage_walk.py` | Runs the documented synthetic audit and asserts 3.0-21.0 s |
 | `_tools/doctor.py` | Reports python, ffmpeg, ffprobe, yt-dlp, opencode |
 | `_tools/frames_walk.py` | Verifies the checked-in manifest proves gap-free coverage |
 | `_tools/index.py` | Checks CONTEXT.md completeness and empty directories |
 | `_tools/links.py` | Checks relative Markdown links resolve to tracked paths |
+| `_tools/mutation_check.py` | Removes each frame guarantee in turn; fails if the suite still passes |
 | `commands/video-to-agent.md` | Command definition and argument handling |
 | `contracts/council.md` | Council inputs, outputs, check, failure modes |
 | `contracts/coverage.md` | Coverage inputs, outputs, check, failure modes |
@@ -113,7 +114,7 @@ Every tracked file is listed here; `_tools/index.py --check` enforces it.
 | `pyproject.toml` | Pytest `network` marker, default exclusion, ruff config |
 | `requirements-dev.txt` | Pinned pytest and ruff |
 | `requirements-optional.txt` | Pinned google-genai for local-file Gemini upload |
-| `skills/video-to-agent/SKILL.md` | The procedure (Stages 0-9) and limits |
+| `skills/video-to-agent/SKILL.md` | The procedure (Stages 0-10) and limits |
 | `skills/video-to-agent/scripts/council.py` | 3-stage council, pinned roster, guard |
 | `skills/video-to-agent/scripts/coverage.py` | Chunk planning and exact/tolerant coverage audit |
 | `skills/video-to-agent/scripts/frames.py` | Deterministic gap-free frame extraction and manifest verification |
