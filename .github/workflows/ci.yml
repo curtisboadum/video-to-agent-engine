@@ -51,6 +51,10 @@ jobs:
         run: python _tools/frames_walk.py
       - name: Frame extractor end-to-end
         run: python -m pytest -q tests/test_frames.py
+      # A green suite can be green because its tests are vacuous. This removes
+      # each guarantee in turn and fails if the suite still passes.
+      - name: Mutation check on the frame guarantees
+        run: python _tools/mutation_check.py
       - name: Compile
         run: python -m compileall -q skills _tools tests
       - name: Links

@@ -325,6 +325,15 @@ class TestNativeManifest:
         problems = frames.verify_manifest(manifest)
         assert any("dropped" in p for p in problems)
 
+    def test_a_short_sequence_with_a_clean_index_run_is_still_refused(self):
+        # Indices are 0..4 and the times are contiguous, so nothing but the
+        # count reveals that a frame is missing. This is the check that proves
+        # "every decoded frame was kept", so it needs its own case.
+        manifest = self._manifest()
+        manifest["source"]["declared_frame_count"] = 6
+        problems = frames.verify_manifest(manifest)
+        assert any("dropped" in p for p in problems)
+
     def test_a_native_manifest_without_a_declared_count_is_refused(self):
         # Without the source's own frame count there is nothing to compare
         # against, so "every frame was kept" would be an assertion, not a check.
@@ -615,6 +624,75 @@ class TestIntegration:
                 "extract", str(clip), "--out", str(tmp_path / "o"),
                 "--manifest", str(tmp_path / "o" / "frames.json"),
             ])
+
+    def test_a_changed_frame_is_detected_even_at_the_same_size(self, tmp_path):
+        # Deleting a frame is caught by the existence check. Editing one byte of
+        # a frame keeps its size, so only the hash can notice.
+        clip = self._clip(tmp_path)
+        out = tmp_path / "frames"
+        manifest = frames.extract(clip, out, fps="native", quality=5)
+        path = tmp_path / "frames.json"
+        frames.write_manifest(manifest, path, frames_dir=out)
+
+        target = out / manifest["frames"][3]["file"]
+        data = bytearray(target.read_bytes())
+        data[100] ^= 0xFF
+        target.write_bytes(bytes(data))
+
+        problems = frames.verify_file(path, check_files=True)
+        assert any("hash mismatch" in p for p in problems)
+
+    def test_a_decode_error_refuses_the_extraction(self, tmp_path, monkeypatch):
+        # A corrupt frame still produces a JPEG, so the file count alone would
+        # certify it. The decoder's own complaint has to stop the run.
+        clip = self._clip(tmp_path)
+        real_run = frames.subprocess.run
+
+        def fake_run(cmd, **kwargs):
+            result = real_run(cmd, **kwargs)
+            joined = " ".join(cmd) if isinstance(cmd, list) else str(cmd)
+            if joined.startswith("ffmpeg") and "showinfo" in joined:
+                return frames.subprocess.CompletedProcess(
+                    cmd, 0, result.stdout,
+                    (result.stderr or "")
+                    + "\n[h264 @ 0x1] corrupt decoded frame in stream 0\n",
+                )
+            return result
+
+        monkeypatch.setattr(frames.subprocess, "run", fake_run)
+        with pytest.raises(SystemExit) as exc:
+            frames.extract(clip, tmp_path / "bad", fps="native", quality=5)
+        assert "not trustworthy evidence" in str(exc.value)
+
+    def test_native_refuses_a_frame_count_mismatch(self, tmp_path, monkeypatch):
+        clip = self._clip(tmp_path)
+        real_probe = frames.probe
+
+        def fake_probe(path, stream=0):
+            info = real_probe(path, stream=stream)
+            info["frame_count"] = info["frame_count"] + 1
+            return info
+
+        monkeypatch.setattr(frames, "probe", fake_probe)
+        with pytest.raises(SystemExit) as exc:
+            frames.extract(clip, tmp_path / "short", fps="native", quality=5)
+        assert "declares" in str(exc.value)
+
+    def test_max_width_produces_a_valid_downscaled_jpeg(self, tmp_path):
+        # The scale filter is only exercised when --max-width is passed, so a
+        # malformed filter string could ship untested. This decodes the output
+        # and checks the real dimensions.
+        clip = self._clip(tmp_path)  # 160x120
+        manifest = frames.extract(
+            clip, tmp_path / "narrow", fps="native", quality=5, max_width=80
+        )
+        first = tmp_path / "narrow" / manifest["frames"][0]["file"]
+        probe = frames.subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "stream=width,height",
+             "-of", "csv=p=0", str(first)],
+            capture_output=True, text=True,
+        )
+        assert probe.stdout.strip() == "80,60"
 
     def test_every_written_frame_is_a_distinct_image(self, tmp_path):
         # A stub that writes the same bytes for every frame would satisfy the
