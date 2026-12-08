@@ -1,0 +1,4 @@
+# Optional runtime dependency for Reader B when the source is a local file.
+# Google uploads the file before Gemini reads it (the media leaves the machine).
+# 1.47.0 is the last release declaring Python >=3.9; later releases need >=3.11.
+google-genai==1.47.0

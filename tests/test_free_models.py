@@ -16,24 +16,24 @@ import free_models
 SAMPLE_RESPONSE = {
     "data": [
         {
-            "id": "z-ai/glm-5.2:free",
-            "name": "GLM 5.2 (free)",
+            "id": "recursive/flint-v1.1:free",
+            "name": "Flint 1.1 (free)",
             "context_length": 262144,
             "pricing": {"prompt": "0", "completion": "0"},
             "supported_parameters": ["tools", "structured_outputs"],
             "description": "reasoning + agentic coding",
         },
         {
-            "id": "z-ai/glm-5.2",
-            "name": "GLM 5.2",
-            "context_length": 131072,
-            "pricing": {"prompt": "0.000002", "completion": "0.000008"},
+            "id": "nvidia/nemotron-3-ultra-550b-a55b",
+            "name": "Nemotron 3 Ultra",
+            "context_length": 262144,
+            "pricing": {"prompt": "0.00000025", "completion": "0.000002"},
             "supported_parameters": ["tools"],
             "description": "paid tier",
         },
         {
-            "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
-            "name": "Nemotron Ultra (free)",
+            "id": "nvidia/nemotron-3.5-lightning:free",
+            "name": "Nemotron 3.5 Lightning (free)",
             "context_length": 1000000,
             "pricing": {"prompt": "0", "completion": "0"},
             "supported_parameters": ["tools", "reasoning_effort"],
@@ -81,16 +81,16 @@ class TestFilterFree:
     def test_only_genuinely_free_models_pass(self):
         free = free_models.filter_free(SAMPLE_RESPONSE["data"])
         ids = [m["id"] for m in free]
-        assert "z-ai/glm-5.2:free" in ids
-        assert "nvidia/nemotron-3-ultra-550b-a55b:free" in ids
-        assert "z-ai/glm-5.2" not in ids          # paid
-        assert "sneaky/freemium" not in ids       # half-free trap
+        assert "recursive/flint-v1.1:free" in ids
+        assert "nvidia/nemotron-3.5-lightning:free" in ids
+        assert "nvidia/nemotron-3-ultra-550b-a55b" not in ids   # paid
+        assert "sneaky/freemium" not in ids                      # half-free trap
 
     def test_preserves_metadata(self):
         free = free_models.filter_free(SAMPLE_RESPONSE["data"])
-        glm = [m for m in free if m["id"] == "z-ai/glm-5.2:free"][0]
-        assert glm["context_length"] == 262144
-        assert "tools" in glm["supported_parameters"]
+        flint = [m for m in free if m["id"] == "recursive/flint-v1.1:free"][0]
+        assert flint["context_length"] == 262144
+        assert "tools" in flint["supported_parameters"]
 
 
 class TestAssertFree:
@@ -99,12 +99,12 @@ class TestAssertFree:
 
     def test_accepts_known_free_model(self, tmp_path):
         cache = _write_cache(tmp_path, SAMPLE_RESPONSE)
-        assert free_models.assert_free("z-ai/glm-5.2:free", cache_path=cache) is True
+        assert free_models.assert_free("recursive/flint-v1.1:free", cache_path=cache) is True
 
     def test_raises_on_paid_model(self, tmp_path):
         cache = _write_cache(tmp_path, SAMPLE_RESPONSE)
         try:
-            free_models.assert_free("z-ai/glm-5.2", cache_path=cache)
+            free_models.assert_free("nvidia/nemotron-3-ultra-550b-a55b", cache_path=cache)
             raised = False
         except SystemExit:
             raised = True

@@ -7,6 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "skills" / "vide
 
 import qa_council as q
 
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "openrouter-models.json"
+
 
 VERDICT_JSON = json.dumps({
     "scores": {"spec_compliance": 9, "completeness": 8,
@@ -84,7 +86,8 @@ class TestGate:
 
 class TestCouncilIntegration:
     def test_build_reviewers_uses_free_models_only(self):
-        reviewers = q.build_reviewers()
+        # Offline: the checked-in catalogue snapshot, not the live endpoint.
+        reviewers = q.build_reviewers(catalogue_path=str(FIXTURE))
         models = [r.model for r in reviewers]
         assert len(models) >= 2
         for m in models:

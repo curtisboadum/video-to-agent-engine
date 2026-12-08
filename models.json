@@ -1,0 +1,74 @@
+{
+  "source": "https://openrouter.ai/api/v1/models",
+  "verified_at": "2026-12-08",
+  "currency": "USD",
+  "unit": "OpenRouter pricing strings, USD per token",
+  "verification": "Presence and $0/$0 pricing checked against the live public catalogue; on 2026-12-08 the actual council.http_runner returned non-empty content for all five pinned IDs. particle-ai/particle-1:free was rejected after repeated 429 responses and a 608 s opencode fallback hang.",
+  "voters": [
+    {
+      "role": "skeptic",
+      "id": "nvidia/nemotron-3.5-lightning:free",
+      "prompt": "0",
+      "completion": "0",
+      "context_length": 1000000
+    },
+    {
+      "role": "engineer",
+      "id": "recursive/flint-v1.1:free",
+      "prompt": "0",
+      "completion": "0",
+      "context_length": 262144
+    },
+    {
+      "role": "teacher",
+      "id": "liquid/lfm-3-1.7b:free",
+      "prompt": "0",
+      "completion": "0",
+      "context_length": 262144
+    },
+    {
+      "role": "reader",
+      "id": "nvidia/nemotron-3.5-super-vl:free",
+      "prompt": "0",
+      "completion": "0",
+      "context_length": 1000000
+    }
+  ],
+  "chairman": {
+    "role": "chairman",
+    "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "prompt": "0",
+    "completion": "0",
+    "context_length": 1000000
+  },
+  "rejected": [
+    {
+      "id": "poolside/laguna-s-2.1:free",
+      "reason": "Absent from the live catalogue on 2026-12-07 (previous pin)."
+    },
+    {
+      "id": "thinkingmachines/inkling:free",
+      "reason": "Absent from the live catalogue on 2026-12-07 (previous pin)."
+    },
+    {
+      "id": "z-ai/glm-5.2:free",
+      "reason": "Absent from the live catalogue on 2026-12-07 (previous chairman)."
+    },
+    {
+      "id": "google/gemma-4-31b-it:free",
+      "reason": "Listed at $0/$0 but returned HTTP 429 (upstream rate limit) on two smoke attempts on 2026-12-07."
+    },
+    {
+      "id": "google/gemma-4-26b-a4b-it:free",
+      "reason": "Listed at $0/$0 but returned HTTP 429 (upstream rate limit) on two smoke attempts on 2026-12-07."
+    },
+    {
+      "id": "scaledown/toolcall:free",
+      "reason": "HTTP 400 without a non-empty tools array; it cannot answer a general council prompt."
+    },
+    {
+      "id": "particle-ai/particle-1:free",
+      "reason": "Repeated HTTP 429 upstream on 2026-12-08; the opencode fallback hung for 608 s. Replaced by nvidia/nemotron-3.5-super-vl:free."
+    }
+  ]
+}
