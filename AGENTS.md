@@ -50,7 +50,7 @@ make venv             # create .venv, install requirements-dev.txt
 make verify           # ruff, offline pytest, coverage + frames walk, compileall, links, index
 make verify-network   # live OpenRouter catalogue check
 make frames           # extract every decoded frame from the case-study clip
-make frames-check     # verify the checked-in manifest proves gap-free coverage
+make frames-check     # verify the checked-in sampled manifest has no holes at its rate
 make doctor           # python, ffmpeg, ffprobe, yt-dlp, opencode
 ```
 

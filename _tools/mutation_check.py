@@ -22,6 +22,8 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRAMES = os.path.join(ROOT, "skills", "video-to-agent", "scripts", "frames.py")
+COVERAGE = os.path.join(ROOT, "skills", "video-to-agent", "scripts", "coverage.py")
+CONTRACT = os.path.join(ROOT, "contracts", "frames.md")
 TEST = os.path.join(ROOT, "tests", "test_frames.py")
 
 # (name, old, new). Every pair must be present exactly once in frames.py, so a
@@ -67,6 +69,11 @@ MUTATIONS = [
         "sampled runs claim full coverage",
         'every_frame = args.fps == "native"',
         "every_frame = True",
+    ),
+    (
+        "sampled runs lose their marker",
+        'if not contiguous:\n        stats["sampled"] = True',
+        'if False:\n        stats["sampled"] = True',
     ),
     (
         "scale filter loses its height",
@@ -121,8 +128,12 @@ def main(argv=None):
     try:
         os.makedirs(os.path.join(baseline, "skills", "video-to-agent", "scripts"))
         os.makedirs(os.path.join(baseline, "tests"))
+        os.makedirs(os.path.join(baseline, "contracts"))
         shutil.copy(FRAMES, os.path.join(baseline, "skills", "video-to-agent",
                                          "scripts", "frames.py"))
+        shutil.copy(COVERAGE, os.path.join(baseline, "skills", "video-to-agent",
+                                          "scripts", "coverage.py"))
+        shutil.copy(CONTRACT, os.path.join(baseline, "contracts", "frames.md"))
         shutil.copy(TEST, os.path.join(baseline, "tests", "test_frames.py"))
         if not run_suite(baseline):
             print("mutation: FAIL the unmutated suite does not pass",
@@ -138,8 +149,11 @@ def main(argv=None):
             scripts = os.path.join(tree, "skills", "video-to-agent", "scripts")
             os.makedirs(scripts)
             os.makedirs(os.path.join(tree, "tests"))
+            os.makedirs(os.path.join(tree, "contracts"))
             with open(os.path.join(scripts, "frames.py"), "w", encoding="utf-8") as out:
                 out.write(source.replace(old, new))
+            shutil.copy(COVERAGE, os.path.join(scripts, "coverage.py"))
+            shutil.copy(CONTRACT, os.path.join(tree, "contracts", "frames.md"))
             shutil.copy(TEST, os.path.join(tree, "tests", "test_frames.py"))
             killed = not run_suite(tree)
         finally:

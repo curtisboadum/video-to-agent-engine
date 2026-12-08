@@ -32,6 +32,7 @@ sys.path.insert(
 )
 
 import frames
+import coverage as coverage_tools
 
 
 class TestParseShowinfo:
@@ -78,11 +79,23 @@ class TestTimelineStats:
 
     def test_native_one_thirtieth_has_no_gaps(self):
         times = [i / 30.0 for i in range(1815)]
-        stats = frames.timeline_stats(times, self.DURATION, frames.choose_interval(times))
+        stats = frames.timeline_stats(
+            times, self.DURATION, frames.choose_interval(times), contiguous=True
+        )
         assert stats["gaps"] == []
         assert stats["complete"] is True
         assert stats["first"] == 0.0
         assert stats["max_gap"] == pytest.approx(1 / 30.0, rel=1e-4)
+        assert "sampled" not in stats
+
+    def test_sampled_stats_are_marked_sampled(self):
+        # `complete` means the chosen timeline has no holes. It must never be
+        # read as "every decoded frame was kept": the sampled marker makes the
+        # difference machine-readable instead of relying on the summary line.
+        times = [float(i) for i in range(61)]
+        stats = frames.timeline_stats(times, self.DURATION, 1.0, contiguous=False)
+        assert stats["complete"] is True
+        assert stats["sampled"] is True
 
     def test_one_fps_covers_a_partial_final_second(self):
         # 61 frames at 0..60 on a 60.5 s clip: frame 60 represents [60.0, 61.0),
@@ -476,11 +489,23 @@ class TestIntegration:
         manifest = frames.extract(clip, out, fps=1, quality=5)
         assert manifest["frame_count"] == 2
         assert manifest["coverage"]["complete"] is True
+        assert manifest["coverage"]["sampled"] is True
+
+    def test_native_manifest_is_not_marked_sampled(self, tmp_path):
+        clip = self._clip(tmp_path, seconds=2, rate=10)
+        manifest = frames.extract(clip, tmp_path / "frames-native", fps="native", quality=5)
+        assert "sampled" not in manifest["coverage"]
+
+    @pytest.mark.parametrize("fps", [0, -1, float("nan"), float("inf")])
+    def test_extract_rejects_a_non_positive_or_non_finite_rate(self, tmp_path, fps):
+        clip = self._clip(tmp_path, seconds=1, rate=10)
+        with pytest.raises(SystemExit, match="positive finite"):
+            frames.extract(clip, tmp_path / "bad-rate", fps=fps, quality=5)
 
     def test_budget_refusal_happens_before_any_decode(self, tmp_path):
         clip = self._clip(tmp_path)
         out = tmp_path / "frames2"
-        with pytest.raises(SystemExit):
+        with pytest.raises(SystemExit, match="over --max-frames"):
             frames.extract(clip, out, fps="native", max_frames=3, quality=5)
         assert not out.exists() or not list(out.glob("*.jpg"))
 
@@ -631,7 +656,7 @@ class TestIntegration:
 
     def test_a_manifest_inside_the_frame_directory_is_refused(self, tmp_path):
         clip = self._clip(tmp_path)
-        with pytest.raises(SystemExit):
+        with pytest.raises(SystemExit, match="--manifest must not point inside --out"):
             frames.main([
                 "extract", str(clip), "--out", str(tmp_path / "o"),
                 "--manifest", str(tmp_path / "o" / "frames.json"),
@@ -737,3 +762,21 @@ class TestIntegration:
         assert manifest["coverage"]["complete"] is True
         problems = frames.verify_manifest(manifest)
         assert problems == []
+
+
+def test_coverage_probe_rejects_a_directory(tmp_path):
+    # ffprobe would otherwise be handed a path that is not a local file, and a
+    # path beginning with '-' could be parsed as an option. The guard is the
+    # difference between a clean refusal and an option-injection surface.
+    with pytest.raises(SystemExit, match="not a file"):
+        coverage_tools.probe_duration(str(tmp_path))
+
+
+def test_contract_does_not_call_the_one_fps_example_gap_free():
+    text = (Path(__file__).resolve().parent.parent / "contracts" / "frames.md").read_text(
+        encoding="utf-8"
+    )
+    section = text.split("## The one check", 1)[1].split("## Failure modes", 1)[0]
+    expected = section.split("Expected", 1)[1].split("For the gap-free proof", 1)[0]
+    assert "SAMPLED" in expected
+    assert "GAP-FREE" not in expected

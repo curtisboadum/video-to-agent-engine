@@ -34,7 +34,7 @@ What it does **not** do:
 ## System map
 
 ```
-frames.py extract -> notes/frames/ + frames.json (gap-free manifest)
+frames.py extract -> notes/frames/ + frames.json (native gap-free; sampled marked)
         |
         +--> coverage.py audit --frame-manifest (exact gap gate)
         |
@@ -100,7 +100,7 @@ Every tracked file is listed here; `_tools/index.py --check` enforces it.
 | `VERIFICATION.md` | Baseline failure, post-change evidence, known limits |
 | `_tools/coverage_walk.py` | Runs the documented synthetic audit and asserts 3.0-21.0 s |
 | `_tools/doctor.py` | Reports python, ffmpeg, ffprobe, yt-dlp, opencode |
-| `_tools/frames_walk.py` | Verifies the checked-in manifest proves gap-free coverage |
+| `_tools/frames_walk.py` | Verifies the checked-in sampled manifest has no holes at its rate |
 | `_tools/index.py` | Checks CONTEXT.md completeness and empty directories |
 | `_tools/links.py` | Checks relative Markdown links resolve to tracked paths |
 | `_tools/mutation_check.py` | Removes each frame guarantee in turn; fails if the suite still passes |
@@ -117,7 +117,7 @@ Every tracked file is listed here; `_tools/index.py --check` enforces it.
 | `skills/video-to-agent/SKILL.md` | The procedure (Stages 0-10) and limits |
 | `skills/video-to-agent/scripts/council.py` | 3-stage council, pinned roster, guard |
 | `skills/video-to-agent/scripts/coverage.py` | Chunk planning and exact/tolerant coverage audit |
-| `skills/video-to-agent/scripts/frames.py` | Deterministic gap-free frame extraction and manifest verification |
+| `skills/video-to-agent/scripts/frames.py` | Deterministic frame extraction (native is gap-free) and manifest verification |
 | `skills/video-to-agent/scripts/free_models.py` | $0 guard and catalogue injection |
 | `skills/video-to-agent/scripts/gemini_review.py` | Reader B client (URL or upload) |
 | `skills/video-to-agent/scripts/qa_council.py` | Advisory QA gate over SPEC + artifact |

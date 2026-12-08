@@ -4,10 +4,10 @@
 
 ## What it guarantees
 
-Every instant of the *picture* is represented by an extracted frame. What that
-requires depends on how the frames were chosen, and the script does not blur the
-two, because one rule cannot be both strict enough to catch a dropped frame and
-loose enough to accept a legitimately held one.
+In native mode, every instant of the *picture* is represented by an extracted
+frame. What that requires depends on how the frames were chosen, and the script
+does not blur the two, because one rule cannot be both strict enough to catch a
+dropped frame and loose enough to accept a legitimately held one.
 
 - **`--fps native`** keeps every decoded frame. A frame is displayed until the
   next one, so a long hold is not a blind spot: the held frame is exactly what
@@ -87,6 +87,7 @@ The script refuses to write a manifest that cannot show this.
   "frame_count": 1815,
   "frames": [{"index": 0, "time": 0.0, "file": "frame_t00m00s000.jpg",
               "bytes": 12345, "sha256": "..."}],
+  // "sampled": true is added for a --fps N run; native coverage omits it.
   "coverage": {"count": 1815, "first": 0.0, "last": 60.466667,
                "covered_end": 60.5, "max_gap": 0.033333,
                "gaps": [], "complete": true}
@@ -105,7 +106,11 @@ python3 skills/video-to-agent/scripts/frames.py verify /tmp/frames.json --check-
 ```
 
 Expected on the 60.5 s case-study clip: 61 frames, `first 0.000`, `last 60.000`,
-`max gap 1.000`, `gaps 0`, `GAP-FREE`. `make frames-check` runs this shape
+`max gap 1.000`, `gaps 0`, `SAMPLED`, and `coverage.sampled: true`. `complete`
+here means no hole at the 1 s rate; it does not mean every decoded frame was
+kept. For the gap-free proof, run the same command with `--fps native`: 1,815
+frames, `first 0.000`, `last 60.467`, `max gap 0.033`, `gaps 0`, `GAP-FREE`.
+Only that mode may use the label. `make frames-check` runs the 1 fps shape
 against the checked-in manifest.
 
 ## Failure modes

@@ -43,9 +43,14 @@ import frames as frame_tools  # noqa: E402
 
 
 def _ffprobe(path):
+    # Resolve before invoking ffprobe: an absolute path cannot be mistaken for
+    # an option, and a URL or protocol string is refused instead of fetched.
+    candidate = Path(path).resolve()
+    if not candidate.is_file():
+        raise ValueError("not a file: %s" % path)
     out = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-         "-of", "default=noprint_wrappers=1:nokey=1", path],
+         "-of", "default=noprint_wrappers=1:nokey=1", str(candidate)],
         capture_output=True, text=True, timeout=60)
     if out.returncode != 0:
         raise ValueError(out.stderr.strip())

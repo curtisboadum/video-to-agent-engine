@@ -31,7 +31,7 @@ human to review and run.
 3. Ask the user for GOAL if not stated. Confirm scope window if they only
    care about part of the video.
 
-## Stage 1 — Frame evidence (deterministic, gap-free)
+## Stage 1 — Frame evidence (deterministic; native is gap-free)
 
 Extract the frames yourself before any reader looks at the video. One fixed
 evidence set that both readers share is easier to argue about, and it is the

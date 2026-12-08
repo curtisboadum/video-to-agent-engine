@@ -172,7 +172,7 @@ def main():
 <p><span class="verdict">REJECT</span> <span class="small">gate verdict: any critical issue from a reviewer rejects.</span></p>
 <p>__QA_REASON__</p>
 <div class="two">__CARDS__</div>
-<div class="note"><strong>Artifact check is green.</strong> <code>check.sh</code> verifies the source hash, 14 cues with no overlaps, 61 frame hashes, the gap-free frame manifest, the native-fps attestation, the exact coverage recompute and the provenance notes. Reviewer 1’s claim that the VTT uses <code>mm:ss</code> is contradicted by the captions (<code>00:00:02.780</code>) and by the check output. The second reviewer scored every axis 10/10. This page records the split; a human must resolve the disputed finding.</div>
+<div class="note"><strong>Artifact check is green.</strong> <code>check.sh</code> verifies the source hash, 14 cues with no overlaps, 61 frame hashes, the sampled 1 fps manifest, the native-fps attestation, the exact coverage recompute and the provenance notes. Reviewer 1’s claim that the VTT uses <code>mm:ss</code> is contradicted by the captions (<code>00:00:02.780</code>) and by the check output. The second reviewer scored every axis 10/10. This page records the split; a human must resolve the disputed finding.</div>
 <p class="small">Full reviewer output: <a href="qa.json">qa.json</a> · artifact: <a href="https://github.com/curtisboadum/video-to-agent-engine/tree/main/case-study-artifact">case-study-artifact</a> · check: <code>./case-study-artifact/check.sh</code>.</p>
 </section>
 <section class="two">

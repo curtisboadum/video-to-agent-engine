@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the checked-in frame manifest proves gap-free coverage.
+"""Verify the checked-in frame manifest proves the sampled timeline has no holes.
 
 This is the offline half of the frame gate: it reads the manifest and every
 listed JPEG, and asserts the coverage arithmetic. It needs no ffmpeg, so it can
@@ -62,6 +62,10 @@ def main(argv=None):
     if not coverage.get("complete"):
         print("frames-walk: FAIL coverage is not complete", file=sys.stderr)
         return 1
+    if coverage.get("sampled") is not True:
+        print("frames-walk: FAIL sampled manifest is not marked sampled",
+              file=sys.stderr)
+        return 1
     if manifest.get("frame_count") != len(manifest.get("frames") or []):
         print("frames-walk: FAIL frame_count disagrees with the frame list",
               file=sys.stderr)
@@ -90,7 +94,7 @@ def main(argv=None):
 
     print(
         "frames-walk: OK %d frames, first %.3f s, last %.3f s, max gap %.3f s, "
-        "0 gaps (%s fps)"
+        "0 holes at %s fps (sampled)"
         % (
             manifest["frame_count"],
             coverage["first"],

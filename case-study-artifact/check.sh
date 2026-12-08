@@ -126,10 +126,14 @@ for idx in (23, 26, 49):
     if frames[idx]["file"] != name:
         raise SystemExit("frame manifest mismatch at %d" % idx)
 
-# The 1 fps pass must prove it spans the whole clip.
+# The 1 fps pass is sampled: `complete` means no holes at the chosen rate,
+# not that every decoded frame was kept. The native attestation below is the
+# gap-free proof.
 f_cov = frame_manifest.get("coverage") or {}
 if f_cov.get("complete") is not True or f_cov.get("gaps") != []:
-    raise SystemExit("1 fps manifest does not prove gap-free coverage")
+    raise SystemExit("1 fps sampled manifest has holes at its own rate")
+if f_cov.get("sampled") is not True:
+    raise SystemExit("1 fps manifest is not marked sampled")
 if f_cov.get("first") != 0.0:
     raise SystemExit("first frame is not at 0.000 s")
 duration = (frame_manifest.get("source") or {}).get("duration")
@@ -144,6 +148,8 @@ native = json.loads((art / "notes" / "native-coverage.json").read_text())
 n_cov = native.get("coverage") or {}
 if n_cov.get("complete") is not True or n_cov.get("gaps") != []:
     raise SystemExit("native attestation does not prove gap-free coverage")
+if "sampled" in n_cov:
+    raise SystemExit("native attestation is marked sampled")
 if n_cov.get("first") != 0.0:
     raise SystemExit("native attestation does not start at 0.000 s")
 if n_cov.get("count") != (native.get("source") or {}).get("declared_frame_count"):

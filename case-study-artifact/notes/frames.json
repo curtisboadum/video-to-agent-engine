@@ -454,6 +454,7 @@
     "covered_end": 60.5,
     "max_gap": 1.0,
     "gaps": [],
-    "complete": true
+    "complete": true,
+    "sampled": true
   }
 }

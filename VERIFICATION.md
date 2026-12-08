@@ -162,8 +162,9 @@ naming was wrong (`frame_t00m60s.jpg` → `frame_t01m00s.jpg`; minutes now carry
   3.13, and 3.13 has not been run on this host.
 - The extractor is single-file and does not chunk. Long sources need `--fps 1`
   or per-chunk cut files; `--max-frames` will refuse rather than truncate.
-- A gap-free manifest proves the timeline was sampled, not that anyone read the
-  frames or that the interpretation is right.
+- A native gap-free manifest proves the decoded frames covered the stream; a
+  sampled manifest proves only that its sampled timeline has no holes. Neither
+  proves anyone read the frames or that the interpretation is right.
 
 ## Council and QA smoke (2026-12-08)
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic, gap-free frame extraction.
+"""Deterministic frame extraction; native mode is gap-free.
 
 The invariant this script owns:
 
@@ -64,6 +64,9 @@ from pathlib import Path
 
 SCHEMA = 1
 DEFAULT_QUALITY = 2
+# A malformed or network-backed source must not hang the extractor forever.
+# The probe and version calls are bounded separately; this bounds the decode.
+EXTRACT_TIMEOUT = 3600
 
 # Only real showinfo records count. An input file *named* ``pts_time:17.mp4``
 # appears in ffmpeg's banner, and a looser pattern would read that as a frame.
@@ -147,6 +150,13 @@ def choose_interval(times: list[float]) -> float:
     return statistics.median(deltas)
 
 
+def _with_sampling(stats: dict, contiguous: bool) -> dict:
+    """Mark a sampled timeline without changing native manifests."""
+    if not contiguous:
+        stats["sampled"] = True
+    return stats
+
+
 def timeline_stats(
     times: list[float],
     duration: float,
@@ -185,7 +195,7 @@ def timeline_stats(
         }
         if start > PRECISION:
             stats["start"] = _r(start)
-        return stats
+        return _with_sampling(stats, contiguous)
 
     threshold = interval * (1.0 + GAP_RATIO) + EPSILON
     gaps: list[dict] = []
@@ -225,7 +235,7 @@ def timeline_stats(
     # keeps every manifest written for an ordinary file byte-identical.
     if start > PRECISION:
         stats["start"] = _r(start)
-    return stats
+    return _with_sampling(stats, contiguous)
 
 
 def check_budget(count: int, max_frames: int | None) -> None:
@@ -575,6 +585,14 @@ def extract(
     if shutil.which("ffmpeg") is None:
         raise SystemExit("ffmpeg is not installed. Install it with: brew install ffmpeg")
 
+    if fps != "native":
+        try:
+            fps = float(fps)
+        except (TypeError, ValueError):
+            raise SystemExit("--fps must be 'native' or a positive finite rate.")
+        if not math.isfinite(fps) or fps <= 0:
+            raise SystemExit("--fps must be 'native' or a positive finite rate.")
+
     out_dir = Path(out_dir)
     info = probe(video, stream=stream)
     video_start = info["video_start"]
@@ -616,7 +634,16 @@ def extract(
 
     cmd = build_ffmpeg_command(video, out_dir, fps=fps, quality=quality,
                                max_width=max_width, stream=stream)
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=EXTRACT_TIMEOUT
+        )
+    except subprocess.TimeoutExpired:
+        raise SystemExit(
+            "ffmpeg frame extraction exceeded %d s; the source may be malformed. "
+            "Re-run with --fps N to sample it, or split the source."
+            % EXTRACT_TIMEOUT
+        )
     if result.returncode != 0:
         raise SystemExit(
             "ffmpeg frame extraction failed (exit %d): %s"
@@ -803,7 +830,7 @@ def verify_file(path: Path, check_files: bool = False) -> list[str]:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Deterministic, gap-free frame extraction.",
+        description="Deterministic frame extraction; native mode is gap-free.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = parser.add_subparsers(dest="command")
