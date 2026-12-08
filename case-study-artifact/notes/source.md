@@ -10,8 +10,7 @@
 - Capture: Playwright/Chrome fake microphone at `127.0.0.1:3210`; the agent track
   was captured from the browser's audio element; the two tracks were mixed with a
   1.5 s offset.
-- Not: a customer call, a FlowAudit production recording, or the Agile Tech /
-  Street Smart demos.
+- Not: a customer call or a FlowAudit production recording.
 - Source repo: <https://github.com/curtisboadum/sdr-voice-studio-demo>
 - Live page: <https://curtisboadum.github.io/sdr-voice-studio-demo/>
 
