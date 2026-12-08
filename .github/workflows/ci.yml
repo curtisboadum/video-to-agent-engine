@@ -20,6 +20,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Ensure ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
       - name: Install dev dependencies
         run: python -m pip install -r requirements-dev.txt
       - name: Ruff
@@ -28,6 +35,10 @@ jobs:
         run: python -m pytest -q
       - name: Coverage walkthrough
         run: python _tools/coverage_walk.py
+      - name: Frames walkthrough
+        run: python _tools/frames_walk.py
+      - name: Frame extractor end-to-end
+        run: python -m pytest -q tests/test_frames.py
       - name: Compile
         run: python -m compileall -q skills _tools tests
       - name: Links

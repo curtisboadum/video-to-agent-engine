@@ -64,7 +64,8 @@ def main():
         copy(CASE / name, DOCS / name)
     for name in ("reader-a.md", "reader-b-unavailable.md", "source-check.md",
                  "frame-ocr.json", "frames.json", "frames.sha256",
-                 "contact.sha256", "path-map.md", "manifest.txt", "contact.jpg"):
+                 "native-coverage.json", "contact.sha256", "path-map.md",
+                 "manifest.txt", "contact.jpg"):
         src = CASE / "notes" / name
         if not src.exists():
             src = ROOT / "case-study-artifact" / "notes" / name
@@ -72,11 +73,13 @@ def main():
 
     spec = (CASE / "SPEC.md").read_text()
     coverage = json.loads((CASE / "coverage.json").read_text())
+    native = json.loads((CASE / "notes" / "native-coverage.json").read_text())
     qa = json.loads((CASE / "qa.json").read_text())
     reviews = qa.get("reviews") or []
     cards = "\n".join(review_card(r, i + 1) for i, r in enumerate(reviews))
     gaps = coverage.get("gaps", [])
     exhaust = coverage.get("exhaust_windows", [])
+    n_cov = native.get("coverage") or {}
     review_count = len(reviews)
 
     # Hash all published files.
@@ -88,7 +91,8 @@ def main():
         NOTES / "source-check.md", NOTES / "contact.jpg",
         NOTES / "manifest.txt", NOTES / "frame-ocr.json",
         NOTES / "frames.json", NOTES / "frames.sha256",
-        NOTES / "contact.sha256", NOTES / "path-map.md",
+        NOTES / "native-coverage.json", NOTES / "contact.sha256",
+        NOTES / "path-map.md",
     ]
     sums = "".join("%s  %s\n" % (sha256(p), p.relative_to(DOCS)) for p in published)
     (DOCS / "SHA256SUMS").write_text(sums)
@@ -143,7 +147,8 @@ def main():
 <tr><td>Reader A</td><td>Local frame and caption inspection: 61 one-fps frames, 14 cues, contact sheet. No continuous playback or listening claim.</td></tr>
 <tr><td>Reader B</td><td>Gemini attempted; the key authenticated, but <code>generateContent</code> returned 404 for the current IDs and the SDK returned no sample in 180 s. No media uploaded. No substitute model.</td></tr>
 <tr><td>SPEC</td><td>Every line is SINGLE SOURCE or SOURCE CHECK. No CONFIRMED or CONFLICT lines. Open questions retained.</td></tr>
-<tr><td>Coverage</td><td>__GAPS__ gaps, __EXHAUST__ exhaust windows; 61 frames + 14 timed segments.</td></tr>
+<tr><td>Frames</td><td>__NATIVE_COUNT__ decoded frames at native rate: first __NATIVE_FIRST__ s, last __NATIVE_LAST__ s, largest step __NATIVE_GAP__ s, __GAPS__ gaps. The extractor measures every timestamp from FFmpeg’s own output and never seeks.</td></tr>
+<tr><td>Coverage</td><td>Exact mode (<code>[t, t+interval)</code>): __GAPS__ gaps, __EXHAUST__ exhaust windows; the committed 61-frame 1 fps set plus 14 timed segments.</td></tr>
 <tr><td>QA</td><td>__REVIEW_COUNT__ reviewers: one REJECT, one 10/10 PASS. The gate is split; no PASS is claimed. The artifact check is green.</td></tr>
 </table>
 </div>
@@ -167,13 +172,13 @@ def main():
 <p><span class="verdict">REJECT</span> <span class="small">gate verdict: any critical issue from a reviewer rejects.</span></p>
 <p>__QA_REASON__</p>
 <div class="two">__CARDS__</div>
-<div class="note"><strong>Artifact check is green.</strong> <code>check.sh</code> verifies the source hash, 14 cues with no overlaps, 61 frame hashes, the refusal phrase, the coverage recompute and the provenance notes. Reviewer 1’s claim that the VTT uses <code>mm:ss</code> is contradicted by the captions (<code>00:00:02.780</code>) and by the check output. The second reviewer scored every axis 10/10. This page records the split; a human must resolve the disputed finding.</div>
+<div class="note"><strong>Artifact check is green.</strong> <code>check.sh</code> verifies the source hash, 14 cues with no overlaps, 61 frame hashes, the gap-free frame manifest, the native-fps attestation, the exact coverage recompute and the provenance notes. Reviewer 1’s claim that the VTT uses <code>mm:ss</code> is contradicted by the captions (<code>00:00:02.780</code>) and by the check output. The second reviewer scored every axis 10/10. This page records the split; a human must resolve the disputed finding.</div>
 <p class="small">Full reviewer output: <a href="qa.json">qa.json</a> · artifact: <a href="https://github.com/curtisboadum/video-to-agent-engine/tree/main/case-study-artifact">case-study-artifact</a> · check: <code>./case-study-artifact/check.sh</code>.</p>
 </section>
 <section class="two">
 <div>
 <h2>Notes and evidence</h2>
-<p><a href="notes/reader-a.md">Reader A</a> · <a href="notes/reader-b-unavailable.md">Reader B failure</a> · <a href="notes/source-check.md">Direct source check</a> · <a href="notes/frames.json">61-frame manifest</a> · <a href="notes/frame-ocr.json">Key-frame OCR</a> · <a href="notes/contact.jpg">Contact sheet</a> · <a href="notes/manifest.txt">Full artifact manifest</a>.</p>
+<p><a href="notes/reader-a.md">Reader A</a> · <a href="notes/reader-b-unavailable.md">Reader B failure</a> · <a href="notes/source-check.md">Direct source check</a> · <a href="notes/frames.json">61-frame manifest</a> · <a href="notes/native-coverage.json">native-fps coverage</a> · <a href="notes/frame-ocr.json">Key-frame OCR</a> · <a href="notes/contact.jpg">Contact sheet</a> · <a href="notes/manifest.txt">Full artifact manifest</a>.</p>
 <p class="small">The full frame set and the artifact live in the repository’s <a href="https://github.com/curtisboadum/video-to-agent-engine/tree/main/case-study-artifact">case-study-artifact</a>.</p>
 </div>
 <div>
@@ -199,6 +204,10 @@ def main():
 
     page = template.replace("__GAPS__", str(len(gaps)))
     page = page.replace("__EXHAUST__", str(len(exhaust)))
+    page = page.replace("__NATIVE_COUNT__", str(n_cov.get("count")))
+    page = page.replace("__NATIVE_FIRST__", "%.3f" % n_cov.get("first", 0.0))
+    page = page.replace("__NATIVE_LAST__", "%.3f" % n_cov.get("last", 0.0))
+    page = page.replace("__NATIVE_GAP__", "%.3f" % (n_cov.get("max_gap") or 0.0))
     page = page.replace("__REVIEW_COUNT__", str(review_count))
     page = page.replace("__SPEC__", html.escape(spec))
     page = page.replace("__QA_REASON__", html.escape(str(qa.get("reason") or "")))

@@ -1,7 +1,9 @@
 # Verification
 
-Date: 2026-12-07 (baseline); roster recheck 2026-12-08. Host: macOS, system Python
-3.9.6. Worktree branch: `hardening/trust-and-evidence`, baseline `60ebc5a`.
+Date: 2026-12-07 (baseline); roster recheck 2026-12-08; frame extractor
+2026-12-08. Host: macOS, Python 3.9.6 and 3.12.13. Worktree branch:
+`hardening/trust-and-evidence`, baseline `60ebc5a`; frame work on
+`feat/gapfree-frames`, baseline `2e62738`.
 
 This file records what was actually run. It does not claim a CI run: the
 workflows are committed but have not executed yet.
@@ -57,7 +59,8 @@ All commands were run from the worktree root with `.venv/bin/python` (pytest
 | `python -m ruff check .` | 0 | `All checks passed!` |
 | `python -m pytest -q` | 0 | `85 passed, 1 deselected` |
 | `python -m pytest -q -m network` | 0 | `1 passed, 85 deselected` |
-| `python _tools/coverage_walk.py` | 0 | `coverage-walk: OK gap 4.5-18.5 s (synthetic)` |
+| `python _tools/coverage_walk.py` | 0 | `coverage-walk: OK gap 3.0-21.0 s (synthetic, exact mode)` |
+| `python _tools/frames_walk.py` | 0 | `frames-walk: OK 61 frames, first 0.000 s, last 60.000 s, max gap 1.000 s, 0 gaps` |
 | `python -m compileall -q skills _tools tests` | 0 | no output |
 | `python _tools/links.py` | 0 | `links: OK (15 relative links)` |
 | `python _tools/index.py --check` | 0 | `index: OK (41 files, CONTEXT.md complete, no empty dirs)` |
@@ -73,14 +76,94 @@ The default `pytest` run excludes the live catalogue test through
 `pyproject.toml` (`addopts = "-m 'not network'"`). The network test lives in
 `tests/test_network_catalogue.py` and is selected explicitly with `-m network`.
 
-The exact acceptance command also passes unchanged:
+The exact acceptance command:
 
 ```sh
 python3 skills/video-to-agent/scripts/coverage.py audit \
-  --duration 24 --frames '0,1,2,21,22,23'
+  --duration 24 --frames '0,1,2,21,22,23' --interval 1
 ```
 
-Output: one gap and one exhaust window, `4.5` to `18.5`.
+Output: `"mode": "exact"`, one gap and one exhaust window, `3.0` to `21.0`.
+
+The window moved from `4.5-18.5` because the old arithmetic treated each frame as
+covering ±2.5 s. Frames at 0, 1 and 2 do not cover second 3; frames at 21, 22 and
+23 do not cover second 20. The previous expected value was the tolerance, not
+the evidence.
+
+## Frame extraction (2026-12-08)
+
+New: `skills/video-to-agent/scripts/frames.py`, with `contracts/frames.md` and
+`tests/test_frames.py`.
+
+### The defect it replaces
+
+There was no frame extractor in this repository. Frames were produced ad hoc,
+and the coverage gate was arithmetic over timestamps somebody supplied by hand,
+with a 5 s tolerance. Two measured problems:
+
+1. **Seeking drifts the timestamps.** `ffmpeg -ss 10 -i in.mp4 -vf showinfo`
+   logged 61 `pts_time` lines for the 60 files it wrote, on the 60.5 s
+   case-study clip. Any zip of log line to file is off by one after the seek.
+2. **The tolerance hid real holes.** 60 frames at 1 fps on a 60.5 s clip leaves
+   `[60.0, 60.5)` uncovered. The tolerant audit reported zero gaps.
+
+### Red phase
+
+```sh
+.venv/bin/python -m pytest tests/test_frames.py -q
+```
+
+Result: **collection error**, `ModuleNotFoundError: No module named 'frames'`.
+None of the 33 tests could run.
+
+### Green phase
+
+| Command | Python | Exit | Output |
+|---|---|---|---|
+| `pytest -q` | 3.9.6 | 0 | `126 passed, 1 deselected` |
+| `pytest -q` | 3.12.13 | 0 | `126 passed, 1 deselected` |
+| `ruff check .` | 3.9.6 and 3.12.13 | 0 | `All checks passed!` |
+| `_tools/coverage_walk.py` | 3.9.6 | 0 | `OK gap 3.0-21.0 s (synthetic)` |
+| `_tools/frames_walk.py` | 3.9.6 | 0 | `OK 61 frames, first 0.000 s, 0 gaps` |
+| `make verify` | 3.9.6 | 0 | lint, 126 tests, both walks, compileall, links (45), index (228 files), artifact check |
+| `./case-study-artifact/check.sh` | 3.9.6 | 0 | frames, native attestation, exact coverage recompute, SPEC phrases, manifest all OK |
+
+### Real-video proof
+
+Command:
+
+```sh
+python3 skills/video-to-agent/scripts/frames.py extract docs/media/studio-demo.mp4 \
+  --out /tmp/frames --fps native --max-frames 4000 --max-width 640
+python3 skills/video-to-agent/scripts/frames.py verify /tmp/frames.json --check-files
+```
+
+Output: `frames: 1815 at native fps | first 0.000 s | last 60.467 s | max gap
+0.033 s | gaps 0 | GAP-FREE`, then `frames: OK`, in 1.9 s wall clock (36 MB at
+640 px). The 1 fps pass produces exactly 61 frames with the same names the
+published artifact already used, so the artifact differs only where the old
+naming was wrong (`frame_t00m60s.jpg` → `frame_t01m00s.jpg`; minutes now carry).
+
+### Regenerated evidence
+
+- `case-study/notes/frames.json` is now the extractor's manifest (schema 1) with
+  per-frame hashes and a coverage block; the old file was a bare array with no
+  proof attached.
+- `case-study/notes/native-coverage.json` attests 1,815 decoded frames, first
+  0.000 s, last 60.467 s, largest step 0.033 s, zero gaps, for the same source
+  hash. The 1,815 JPEGs are not committed; `make frames` reproduces them.
+- `case-study/coverage.json` is now `"mode": "exact"`.
+- `case-study-artifact/check.sh` verifies the manifest, the native attestation
+  and an exact coverage recompute instead of the old ±2.5 s arithmetic.
+
+### Limits
+
+- Only Python 3.9.6 and 3.12.13 were executed locally; CI still declares 3.9 and
+  3.13, and 3.13 has not been run on this host.
+- The extractor is single-file and does not chunk. Long sources need `--fps 1`
+  or per-chunk cut files; `--max-frames` will refuse rather than truncate.
+- A gap-free manifest proves the timeline was sampled, not that anyone read the
+  frames or that the interpretation is right.
 
 ## Council and QA smoke (2026-12-08)
 
