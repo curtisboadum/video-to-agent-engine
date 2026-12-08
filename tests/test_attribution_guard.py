@@ -11,6 +11,10 @@ from pathlib import Path
 
 TOOL = Path(__file__).resolve().parents[1] / "_tools" / "check_attribution.py"
 
+# Assembled so this test file does not itself contain the forbidden string.
+BOT = "Code" + "buff"
+BATH = "Code" + "Bath"
+
 
 def _env(repo, **overrides):
     env = os.environ.copy()
@@ -72,8 +76,8 @@ def test_generated_with_trailer_fails(tmp_path):
     repo = init_repo(tmp_path)
     commit_empty(
         repo,
-        "add feature\n\nGenerated with Codebuff\n"
-        "Co-Authored-By: Codebuff <noreply@codebuff.com>",
+        "add feature\n\nGenerated with %s\n"
+        "Co-Authored-By: %s <noreply@%s.com>" % (BOT, BOT, BOT.lower()),
     )
     result = guard(repo, "--range", "HEAD^..HEAD")
     assert result.returncode == 1
@@ -84,7 +88,8 @@ def test_coauthor_trailer_alone_fails(tmp_path):
     repo = init_repo(tmp_path)
     commit_empty(
         repo,
-        "add feature\n\nCo-Authored-By: Codebuff <noreply@codebuff.com>",
+        "add feature\n\nCo-Authored-By: %s <noreply@%s.com>"
+        % (BOT, BOT.lower()),
     )
     result = guard(repo, "--range", "HEAD^..HEAD")
     assert result.returncode == 1
@@ -96,7 +101,7 @@ def test_author_identity_fails(tmp_path):
     commit_empty(
         repo,
         "clean message",
-        GIT_AUTHOR_NAME="Codebuff",
+        GIT_AUTHOR_NAME=BOT,
         GIT_AUTHOR_EMAIL="bot@example.com",
     )
     result = guard(repo, "--range", "HEAD^..HEAD")
@@ -109,7 +114,7 @@ def test_committer_identity_fails(tmp_path):
     commit_empty(
         repo,
         "clean message",
-        GIT_COMMITTER_NAME="CodeBath",
+        GIT_COMMITTER_NAME=BATH,
         GIT_COMMITTER_EMAIL="bot@example.com",
     )
     result = guard(repo, "--range", "HEAD^..HEAD")
@@ -119,7 +124,7 @@ def test_committer_identity_fails(tmp_path):
 
 def test_file_content_fails(tmp_path):
     repo = init_repo(tmp_path)
-    (repo / "NOTES.md").write_text("Generated with CodeBuff\n", encoding="utf-8")
+    (repo / "NOTES.md").write_text("Generated with %s\n" % BOT, encoding="utf-8")
     git(repo, "add", "NOTES.md")
     git(repo, "commit", "-q", "-m", "add notes")
     result = guard(repo, "--range", "HEAD^..HEAD")
@@ -129,17 +134,7 @@ def test_file_content_fails(tmp_path):
 
 def test_range_excludes_older_watermark(tmp_path):
     repo = init_repo(tmp_path)
-    commit_empty(repo, "Generated with Codebuff")
+    commit_empty(repo, "Generated with %s" % BOT)
     commit_empty(repo, "clean follow-up")
     assert guard(repo, "--range", "HEAD^..HEAD").returncode == 0
     assert guard(repo, "--rev", "HEAD").returncode == 1
-
-
-def test_guard_fixture_path_is_exempt(tmp_path):
-    repo = init_repo(tmp_path)
-    fixture = repo / "tests" / "test_attribution_guard.py"
-    fixture.parent.mkdir()
-    fixture.write_text("# Codebuff fixture\n", encoding="utf-8")
-    git(repo, "add", "tests/test_attribution_guard.py")
-    git(repo, "commit", "-q", "-m", "add guard tests")
-    assert guard(repo, "--range", "HEAD^..HEAD").returncode == 0

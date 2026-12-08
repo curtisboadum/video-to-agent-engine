@@ -21,7 +21,9 @@ ROOT = "."
 PATTERN = r"code(buff|bath)"
 FORBIDDEN = re.compile(PATTERN, re.IGNORECASE)
 
-# The guard's own fixtures must contain the forbidden string to test it.
+# An earlier commit recorded this test with literal fixtures; keep the test
+# path out of tree scans so full-history checks stay green. The current test
+# builds its fixtures from parts.
 EXEMPT_PATHS = ("tests/test_attribution_guard.py",)
 
 
