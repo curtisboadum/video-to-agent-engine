@@ -23,6 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 LINK_RE = re.compile(
     r"!?\[[^\]]*\]\(\s*([^)\s]+)(?:\s+[\"'][^\"']*[\"'])?\s*\)")
+HTML_LINK_RE = re.compile(r'(?:href|src)="([^"]+)"')
 EXTERNAL_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 
@@ -107,6 +108,31 @@ def check_links():
             if any(f.startswith(prefix) for f in tracked):
                 continue
             errors.append("%s: missing or untracked link target %r"
+                          % (rel, target))
+
+    for rel in [p for p in files if p.lower().endswith(".html")]:
+        path = os.path.join(ROOT, rel)
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        for match in HTML_LINK_RE.finditer(text):
+            target = _link_target(match.group(1))
+            if target is None:
+                continue
+            if target.startswith("#") or EXTERNAL_RE.match(target):
+                continue
+            if target.startswith(("/", "~")):
+                errors.append("%s: non-portable absolute link %r"
+                              % (rel, target))
+                continue
+            count += 1
+            resolved = os.path.normpath(
+                os.path.join(os.path.dirname(rel), target))
+            if resolved in tracked:
+                continue
+            prefix = resolved.rstrip("/") + "/"
+            if any(f.startswith(prefix) for f in tracked):
+                continue
+            errors.append("%s: missing or untracked HTML target %r"
                           % (rel, target))
     return count, errors
 

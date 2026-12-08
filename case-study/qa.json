@@ -1,0 +1,40 @@
+{
+  "verdict": "REJECT",
+  "reason": "check.sh VTT timestamp parsing is broken: the cue regex expects HH:MM:SS.mmm while the spec/captions use mm:ss.mmm; the regex matches 0 cues and sec() crashes on 2-part timestamps, so the checker aborts before validating the 14-cue/phrase requirements.",
+  "reviews": [
+    {
+      "scores": {
+        "spec_compliance": 4,
+        "completeness": 4,
+        "correctness": 3,
+        "runnability": 2,
+        "provenance": 8
+      },
+      "critical_issues": [
+        "check.sh VTT timestamp parsing is broken: the cue regex expects HH:MM:SS.mmm while the spec/captions use mm:ss.mmm; the regex matches 0 cues and sec() crashes on 2-part timestamps, so the checker aborts before validating the 14-cue/phrase requirements.",
+        "check.sh does not verify the spec-required negative: there is no agent answer to the 23.5 s booking request and the 26.0 s line cuts into that turn; it only checks presence of the booking phrase.",
+        "check.sh does not verify frames.sha256, notes/contact.sha256, or notes/manifest.txt against the actual frame/contact/manifest contents.",
+        "Coverage recompute is vacuous: the \u00b12.5 s frame windows already span 0\u201360.5 s, and gaps \u22645 s are filtered out, so transcript/segment gaps are not detected.",
+        "frame-ocr.json OCR strings are garbled (e.g., 'CartesiaSonio-3', 'GPT-4o-minivi'), so the 'labels' check passes on corrupted data.",
+        "SINGLE SOURCE/OPEN QUESTION fail-loudly rules are not enforced; reader notes are existence-checked only, so open questions could be silently guessed or resolved.",
+        "check.sh spot-checks only 3 of the 14 VTT cues/transcript segments; the rest of the spec timeline is unverified."
+      ],
+      "notes": "The artifact bundles the source, captions, transcript, SPEC copy, and notes, and declares check.sh prerequisites, but the checker itself is defective: VTT timestamp handling contradicts the mm:ss.mmm format used by the spec/captions, required negative timeline facts (no agent answer to the 23.5 s booking request, interruption semantics) are not verified, sidecar hash files (frames.sha256, contact.sha256, manifest.txt) are never validated, the coverage recompute is vacuous, OCR data is corrupted, and SINGLE SOURCE/OPEN QUESTION rules are not enforced. Result: check.sh cannot run to completion, so runnability is effectively broken.",
+      "reviewer": "adversarial-engineer",
+      "model": "recursive/flint-v1.1:free"
+    },
+    {
+      "scores": {
+        "spec_compliance": 10,
+        "completeness": 10,
+        "correctness": 10,
+        "runnability": 10,
+        "provenance": 10
+      },
+      "critical_issues": [],
+      "notes": "The artifact fully complies with the SPEC. It verifies the source hash, caption integrity (14 cues, no overlaps, key timeline phrases), coverage (no gaps at 1 fps + transcript), all 61 frame hashes and existence, SPEC and transcript required phrases, source-check items, and provenance (SPEC.md, notes, manifest, source hash). The check.sh fails loudly on any mismatch and does not silently guess answers to OPEN QUESTIONS. Reader A and Reader B failure are properly documented. All artifact files travel with the review.",
+      "reviewer": "skeptical-auditor",
+      "model": "nvidia/nemotron-3.5-lightning:free"
+    }
+  ]
+}

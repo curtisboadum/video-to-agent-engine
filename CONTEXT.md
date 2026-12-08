@@ -119,6 +119,10 @@ Every tracked file is listed here; `_tools/index.py --check` enforces it.
 | `tests/test_qa_council.py` | Verdict parsing, gate arithmetic, offline reviewers |
 | `tests/test_roster.py` | Roster shape and catalogue injection |
 | `tests/test_whisper_local.py` | Backend selection, VTT parsing, dispatch |
+| `docs/` | Static case-study page, published media, notes, SPEC/QA and hashes |
+| `case-study/` | Run artifacts: SPEC, coverage, QA, notes, frames, page builder |
+| `case-study-artifact/` | Self-contained review bundle: media, SPEC, notes, frames, check.sh |
+| `.github/workflows/pages.yml` | Deploys docs/ to GitHub Pages |
 
 ## Quick commands
 
@@ -127,4 +131,5 @@ make venv
 make verify
 make verify-network
 make doctor
+make case-study
 ```
