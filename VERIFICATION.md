@@ -97,6 +97,15 @@ These are plumbing checks, not the case-study run.
 - The full video-to-skill run is still pending; it needs a source video and the
   case-study artifacts.
 
+## Dependency audit (Python 3.12)
+
+- Created a Python 3.12.13 venv and installed `requirements-dev.txt`; the marker
+  selected pytest 9.0.3.
+- `pytest -q`: **85 passed, 1 deselected**.
+- `pip-audit -r requirements-dev.txt`: **No known vulnerabilities found**.
+- Python 3.9 remains on pytest 8.4.2 (`PYSEC-2026-1845`); the 3.9 matrix is a
+  compatibility test, not the security-audited path. See the known limits.
+
 ## Roster verification
 
 - Pinned voters: `nvidia/nemotron-3.5-lightning:free`,
@@ -129,6 +138,10 @@ free-model path, not a paid call; it is why the roster was changed.
 - "Offline" means the network test is deselected, not that the machine was
   firewalled. No network namespace was used.
 - Python 3.13 was not executed locally; only 3.9.6 was run here.
+- Python 3.9 installs pytest 8.4.2, which is affected by PYSEC-2026-1845. The
+  security job installs the marked requirements on Python 3.12 (pytest 9.0.3)
+  and audits that environment. The 3.9 matrix is a compatibility test, not the
+  security-audited path.
 - `requirements-optional.txt` pins `google-genai==1.47.0` (last release
   declaring Python >=3.9), but it was not installed or exercised in this
   verification.
