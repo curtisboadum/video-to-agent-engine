@@ -208,6 +208,18 @@ class TestFfmpegCommand:
         # showinfo must sit before the encoder so it sees exactly what is written.
         assert cmd.index("-vf") < cmd.index("-fps_mode")
 
+    def test_max_width_filter_names_every_option(self):
+        # ffmpeg 9 rejects a bare "-2" as a height, while older builds accept
+        # it. A behavioural test therefore cannot pin this everywhere, so the
+        # command itself is checked: every scale option must be named.
+        cmd = frames.build_ffmpeg_command(
+            "in.mp4", Path("out"), fps="native", quality=2, max_width=640
+        )
+        vf = cmd[cmd.index("-vf") + 1]
+        # "min(640,iw)" contains a comma, so this is a substring check rather
+        # than a filter-graph split.
+        assert "scale=w='min(640,iw)':h=-2:" in vf
+
     def test_decodes_the_stream_that_probe_measured(self):
         # probe asks ffprobe for v:0; without an explicit map ffmpeg picks the
         # "best" video stream by disposition. On a file with two default video
