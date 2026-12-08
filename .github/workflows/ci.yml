@@ -21,12 +21,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      # The extractor's integration tests skip when ffmpeg is absent, which
-      # would make this job green without exercising them. Fail instead.
-      - name: Require ffmpeg
+      # The extractor's integration tests skip when ffmpeg is absent, which would
+      # make this job green without exercising them, so ffmpeg is required. The
+      # runner image does not ship it; DPkg::Lock::Timeout waits out the image's
+      # unattended-upgrades lock instead of hanging, and the step is bounded.
+      - name: Install ffmpeg
+        timeout-minutes: 8
         run: |
-          command -v ffmpeg >/dev/null || { echo "::error::ffmpeg is missing on the runner"; exit 1; }
-          command -v ffprobe >/dev/null || { echo "::error::ffprobe is missing on the runner"; exit 1; }
+          sudo apt-get -o DPkg::Lock::Timeout=240 -o Acquire::Retries=3 update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get \
+            -o DPkg::Lock::Timeout=240 \
+            install -y --no-install-recommends ffmpeg
           ffmpeg -version | head -1
           ffprobe -version | head -1
       - name: Install dev dependencies
