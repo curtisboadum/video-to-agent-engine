@@ -2,8 +2,13 @@
 
 The invariant this module owns:
 
-    the union of [t_i, t_i + interval) over every extracted frame must equal
-    [0, duration), with no hole wider than one frame interval.
+    every instant of the picture is represented by an extracted frame.
+
+Native extraction proves it by keeping every decoded frame and matching the
+container's count; sampled extraction proves it by keeping every step within
+one interval of the declared rate. The two are asserted separately, because a
+single rule cannot be both strict enough to catch dropped frames and loose
+enough to accept a legitimately held one.
 
 Two rules make that invariant checkable instead of aspirational:
 
@@ -14,6 +19,7 @@ Two rules make that invariant checkable instead of aspirational:
    and every timestamp after the seek is silently shifted. Seeking is the
    blind spot, so the command builder is asserted to never contain it.
 """
+import json
 import os
 import sys
 from pathlib import Path
@@ -125,6 +131,34 @@ class TestTimelineStats:
         assert stats["complete"] is False
         assert stats["gaps"] == [{"start": 3.0, "end": 10.0}]
 
+    def test_a_hold_is_not_a_blind_spot_when_every_frame_is_kept(self):
+        # Variable-rate sources hold one frame for a while. The held frame is
+        # what the viewer sees, so it is not a gap; calling it one would make
+        # the tool cry wolf on every slideshow and screen recording.
+        times = [0.0, 0.5, 1.0, 1.8, 2.6]
+        stats = frames.timeline_stats(times, 2.6, 0.5, contiguous=True)
+        assert stats["gaps"] == []
+        assert stats["complete"] is True
+        assert stats["max_gap"] == pytest.approx(0.8)
+
+    def test_the_same_hold_is_a_gap_when_frames_were_sampled(self):
+        # Sampled extraction drops frames on purpose, so a step wider than the
+        # declared interval means the sampling was coarser than advertised.
+        times = [0.0, 0.5, 1.0, 1.8, 2.6]
+        stats = frames.timeline_stats(times, 2.6, 0.5, contiguous=False)
+        assert stats["complete"] is False
+        # Two coarser-than-declared steps, so two holes: 1.0 covers to 1.5 and
+        # 1.8 covers to 2.3.
+        assert stats["gaps"] == [
+            {"start": 1.5, "end": 1.8},
+            {"start": 2.3, "end": 2.6},
+        ]
+
+    def test_native_still_flags_a_late_first_frame(self):
+        stats = frames.timeline_stats([1.0, 1.5], 1.5, 0.5, contiguous=True)
+        assert stats["complete"] is False
+        assert stats["gaps"] == [{"start": 0.0, "end": 1.0}]
+
 
 class TestBudget:
     def test_under_budget_is_allowed(self):
@@ -174,24 +208,41 @@ class TestFfmpegCommand:
         # showinfo must sit before the encoder so it sees exactly what is written.
         assert cmd.index("-vf") < cmd.index("-fps_mode")
 
+    def test_decodes_the_stream_that_probe_measured(self):
+        # probe asks ffprobe for v:0; without an explicit map ffmpeg picks the
+        # "best" video stream by disposition. On a file with two default video
+        # streams those differ, and the count would describe one stream while
+        # the frames came from another.
+        cmd = frames.build_ffmpeg_command("in.mp4", Path("out"), fps="native", quality=2)
+        assert "-map" in cmd
+        assert cmd[cmd.index("-map") + 1] == "0:v:0"
+
 
 class TestFilenames:
     def test_integer_second_names_match_the_published_artifact(self):
-        assert frames.frame_filename(0, interval=1.0) == "frame_t00m00s.jpg"
-        assert frames.frame_filename(23, interval=1.0) == "frame_t00m23s.jpg"
-        assert frames.frame_filename(3661, interval=1.0) == "frame_t01h01m01s.jpg"
+        assert frames.frame_filename(0.0, interval=1.0) == "frame_t00m00s.jpg"
+        assert frames.frame_filename(23.0, interval=1.0) == "frame_t00m23s.jpg"
+        assert frames.frame_filename(3661.0, interval=1.0) == "frame_t01h01m01s.jpg"
 
     def test_sub_second_names_keep_millisecond_precision(self):
-        assert frames.frame_filename(0, interval=1 / 30.0) == "frame_t00m00s000.jpg"
-        assert frames.frame_filename(1, interval=1 / 30.0) == "frame_t00m00s033.jpg"
+        assert frames.frame_filename(0.0, interval=1 / 30.0) == "frame_t00m00s000.jpg"
+        assert frames.frame_filename(1 / 30.0, interval=1 / 30.0) == "frame_t00m00s033.jpg"
 
     def test_a_non_integer_rate_never_misstates_the_second(self):
-        # 1.2 s sampling: frame 1 is at 1.2 s, which is not "01s".
-        assert frames.frame_filename(1, 1.2) == "frame_t00m01s200.jpg"
+        # 1.2 s sampling: the second frame is at 1.2 s, which is not "01s".
+        assert frames.frame_filename(1.2, 1.2) == "frame_t00m01s200.jpg"
 
     def test_names_sort_in_timeline_order(self):
-        names = [frames.frame_filename(i, interval=1 / 30.0) for i in range(90)]
+        names = [frames.frame_filename(i / 30.0, interval=1 / 30.0) for i in range(90)]
         assert names == sorted(names)
+
+    def test_a_variable_rate_name_uses_the_measured_time(self):
+        # On a variable-rate source index*interval drifts away from reality, so
+        # the name must come from the timestamp ffmpeg actually reported.
+        drift = 100 * 0.041667      # 4.1667 s, what an index-derived name would say
+        measured = 4.1              # what this frame was actually shown at
+        assert frames.frame_filename(measured, 0.041667) == "frame_t00m04s100.jpg"
+        assert frames.frame_filename(drift, 0.041667) == "frame_t00m04s167.jpg"
 
 
 class TestVerifyManifest:
@@ -199,7 +250,7 @@ class TestVerifyManifest:
         return {
             "schema": 1,
             "source": {"path": "in.mp4", "duration": 3.0},
-            "extraction": {"fps": "native", "frame_interval": 0.5},
+            "extraction": {"fps": 2, "frame_interval": 0.5},
             "frames": [
                 {"index": 0, "time": 0.0, "file": "frame_t00m00s000.jpg"},
                 {"index": 1, "time": 0.5, "file": "frame_t00m00s500.jpg"},
@@ -242,6 +293,114 @@ class TestVerifyManifest:
         manifest["frames"] = []
         problems = frames.verify_manifest(manifest)
         assert any("no frames" in p.lower() for p in problems)
+
+
+class TestNativeManifest:
+    """Native manifests are held to the frame count, not to a step width."""
+
+    def _manifest(self):
+        return {
+            "schema": 1,
+            "source": {
+                "path": "in.mp4",
+                "duration": 2.0,
+                "declared_frame_count": 5,
+            },
+            "extraction": {"fps": "native", "frame_interval": 0.5},
+            "frames": [
+                {"index": 0, "time": 0.0, "file": "frame_t00m00s000.jpg"},
+                {"index": 1, "time": 0.5, "file": "frame_t00m00s500.jpg"},
+                {"index": 2, "time": 1.0, "file": "frame_t00m01s000.jpg"},
+                {"index": 3, "time": 1.8, "file": "frame_t00m01s800.jpg"},
+                {"index": 4, "time": 1.95, "file": "frame_t00m01s950.jpg"},
+            ],
+        }
+
+    def test_a_long_hold_is_accepted(self):
+        assert frames.verify_manifest(self._manifest()) == []
+
+    def test_a_dropped_frame_is_refused(self):
+        manifest = self._manifest()
+        manifest["frames"].pop(2)
+        problems = frames.verify_manifest(manifest)
+        assert any("dropped" in p for p in problems)
+
+    def test_a_native_manifest_without_a_declared_count_is_refused(self):
+        # Without the source's own frame count there is nothing to compare
+        # against, so "every frame was kept" would be an assertion, not a check.
+        manifest = self._manifest()
+        del manifest["source"]["declared_frame_count"]
+        problems = frames.verify_manifest(manifest)
+        assert any("declared_frame_count" in p for p in problems)
+
+
+class TestReviewFindings:
+    """Regressions for defects an independent review found."""
+
+    def test_parser_ignores_a_file_name_that_looks_like_a_timestamp(self):
+        # ffmpeg echoes the input name in its banner. A looser pattern reads
+        # that name as an extra frame and shifts every timestamp by one.
+        log = (
+            "Input #0, mov, from 'valid pts_time:17.mp4':\n"
+            "[Parsed_showinfo_0] n:   0 pts_time:0.0\n"
+            "[Parsed_showinfo_0] n:   1 pts_time:0.04\n"
+        )
+        assert frames.parse_showinfo_pts(log) == [0.0, 0.04]
+
+    def test_parser_reads_signed_and_exponential_timestamps(self):
+        # A 1/90000 time base writes 2.5e-05, and a stream can start negative.
+        log = (
+            "[Parsed_showinfo_0] n:   0 pts_time:-0.04\n"
+            "[Parsed_showinfo_0] n:   1 pts_time:2.5e-05\n"
+        )
+        assert frames.parse_showinfo_pts(log) == [-0.04, 2.5e-05]
+
+    def test_decoder_errors_are_noticed(self):
+        log = (
+            "[h264 @ 0x1] corrupt decoded frame in stream 0\n"
+            "[Parsed_showinfo_0] n:   0 pts_time:0.0\n"
+        )
+        assert frames.find_decoder_errors(log)
+
+    def test_duplicate_file_names_are_refused(self):
+        # Every entry pointing at one image would satisfy existence and even a
+        # hash, while representing a whole sequence with a single frame.
+        manifest = {
+            "schema": 1,
+            "source": {"path": "in.mp4", "duration": 2.0, "declared_frame_count": 2},
+            "extraction": {"fps": "native", "frame_interval": 1.0},
+            "frames": [
+                {"index": 0, "time": 0.0, "file": "frame_t00m00s.jpg"},
+                {"index": 1, "time": 1.0, "file": "frame_t00m00s.jpg"},
+            ],
+        }
+        problems = frames.verify_manifest(manifest)
+        assert any("reuses" in p for p in problems)
+
+    def test_non_finite_timestamps_are_refused(self):
+        manifest = {
+            "schema": 1,
+            "source": {"path": "in.mp4", "duration": 2.0, "declared_frame_count": 2},
+            "extraction": {"fps": "native", "frame_interval": 1.0},
+            "frames": [
+                {"index": 0, "time": 0.0, "file": "a.jpg"},
+                {"index": 1, "time": float("nan"), "file": "b.jpg"},
+            ],
+        }
+        problems = frames.verify_manifest(manifest)
+        assert any("non-finite" in p for p in problems)
+
+    def test_numbered_frames_sort_numerically_not_lexically(self, tmp_path):
+        # ffmpeg pads to six digits, so "frame_1000000.jpg" sorts before
+        # "frame_999998.jpg" as text and would pair timestamps with wrong images.
+        for number in (1000000, 999998, 999999):
+            (tmp_path / ("frame_%06d.jpg" % number)).write_bytes(b"x")
+        names = [path.name for path in frames._numbered_frames(tmp_path)]
+        assert names == [
+            "frame_999998.jpg",
+            "frame_999999.jpg",
+            "frame_1000000.jpg",
+        ]
 
 
 # CI sets REQUIRE_FFMPEG=1 so a missing binary fails the job instead of quietly
@@ -303,3 +462,188 @@ class TestIntegration:
         with pytest.raises(SystemExit):
             frames.extract(clip, out, fps="native", max_frames=3, quality=5)
         assert not out.exists() or not list(out.glob("*.jpg"))
+
+    def _clip_with_hold(self, tmp_path, rate=10, seconds=4, hold=(1.0, 2.5)):
+        """A constant-rate clip with a range of frames dropped outright.
+
+        Packets keep their original timestamps, so the last frame before the
+        hole is displayed for the whole hole: a real, measurable hold.
+        """
+        path = tmp_path / "hold.mp4"
+        frames.subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "testsrc=size=160x120:rate=%d" % rate,
+                "-t", str(seconds),
+                "-vf", "select='not(between(t,%.3f,%.3f))'" % hold,
+                "-fps_mode", "passthrough",
+                "-pix_fmt", "yuv420p", str(path),
+            ],
+            check=True,
+        )
+        return path
+
+    def test_native_accepts_a_held_frame_as_coverage(self, tmp_path):
+        clip = self._clip_with_hold(tmp_path)
+        manifest = frames.extract(clip, tmp_path / "hold-frames", fps="native", quality=5)
+        interval = manifest["extraction"]["frame_interval"]
+
+        # The clip must really contain a hold, or this proves nothing: the
+        # assertion below is what the old interval test wrongly flagged.
+        assert manifest["coverage"]["max_gap"] > interval * 2
+        assert manifest["coverage"]["gaps"] == []
+        assert manifest["coverage"]["complete"] is True
+        assert manifest["frame_count"] == manifest["source"]["declared_frame_count"]
+
+    def test_decodes_the_same_stream_it_probed(self, tmp_path):
+        path = tmp_path / "two.mp4"
+        frames.subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "color=blue:s=64x48:r=10:d=2",
+                "-f", "lavfi", "-i", "color=red:s=160x120:r=10:d=2",
+                "-map", "0:v", "-map", "1:v", "-c:v", "libx264",
+                "-disposition:v:0", "default", "-disposition:v:1", "default",
+                str(path),
+            ],
+            check=True,
+        )
+        manifest = frames.extract(path, tmp_path / "two-frames", fps="native", quality=5)
+        assert manifest["source"]["declared_frame_count"] == 20
+        first = tmp_path / "two-frames" / manifest["frames"][0]["file"]
+        probe = frames.subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "stream=width,height",
+             "-of", "csv=p=0", str(first)],
+            capture_output=True, text=True,
+        )
+        # v:0 is the 64x48 blue stream; ffmpeg's own pick would have been v:1.
+        assert probe.stdout.strip() == "64,48"
+
+    def test_a_single_frame_source_refuses_cleanly(self, tmp_path):
+        path = tmp_path / "one.mp4"
+        frames.subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "color=red:s=64x48:r=10:d=1",
+                "-frames:v", "1", "-pix_fmt", "yuv420p", str(path),
+            ],
+            check=True,
+        )
+        with pytest.raises(SystemExit) as exc:
+            frames.extract(path, tmp_path / "one-frames", fps="native", quality=5)
+        assert "single-frame" in str(exc.value)
+
+    def test_a_failed_run_removes_the_previous_manifest(self, tmp_path):
+        clip = self._clip(tmp_path)
+        out = tmp_path / "rerun"
+        manifest_path = tmp_path / "frames.json"
+        assert frames.main([
+            "extract", str(clip), "--out", str(out),
+            "--manifest", str(manifest_path), "--quality", "5",
+        ]) == 0
+        assert manifest_path.exists()
+
+        one = tmp_path / "one.mp4"
+        frames.subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "color=red:s=64x48:r=10:d=1",
+                "-frames:v", "1", "-pix_fmt", "yuv420p", str(one),
+            ],
+            check=True,
+        )
+        with pytest.raises(SystemExit):
+            frames.main([
+                "extract", str(one), "--out", str(out),
+                "--manifest", str(manifest_path),
+            ])
+        # Stale evidence must not survive a failed run: it would still verify.
+        assert not manifest_path.exists()
+
+    def test_sampled_mode_reports_sampled_not_gap_free(self, tmp_path, capsys):
+        # Sampling drops frames on purpose, so it cannot claim the picture is
+        # covered. Only native extraction may print GAP-FREE.
+        clip = self._clip(tmp_path, seconds=3, rate=10)
+        assert frames.main([
+            "extract", str(clip), "--out", str(tmp_path / "s"),
+            "--fps", "1", "--quality", "5",
+        ]) == 0
+        printed = capsys.readouterr().out
+        assert "SAMPLED" in printed
+        assert "GAP-FREE" not in printed
+
+    def test_a_budget_that_rounding_would_undershoot_is_still_enforced(self, tmp_path):
+        # ceil(2.5 * 1) = 3 frames, so a budget of 2 must refuse rather than
+        # write three and exit zero.
+        clip = self._clip(tmp_path, seconds=2.5, rate=10)
+        with pytest.raises(SystemExit):
+            frames.extract(clip, tmp_path / "b", fps=1, max_frames=2, quality=5)
+
+    def test_check_files_requires_a_hash_for_every_frame(self, tmp_path):
+        (tmp_path / "frames").mkdir()
+        (tmp_path / "frames" / "frame_t00m00s.jpg").write_bytes(b"not an image")
+        manifest = {
+            "schema": 1,
+            "source": {"path": "in.mp4", "duration": 2.0, "declared_frame_count": 2},
+            "extraction": {"fps": "native", "frame_interval": 1.0},
+            "frames_dir": "frames",
+            "frame_count": 2,
+            "frames": [
+                {"index": 0, "time": 0.0, "file": "frame_t00m00s.jpg"},
+                {"index": 1, "time": 1.0, "file": "frame_t00m01s.jpg"},
+            ],
+        }
+        path = tmp_path / "frames.json"
+        path.write_text(json.dumps(manifest))
+        problems = frames.verify_file(path, check_files=True)
+        assert any("no valid sha256" in p for p in problems)
+
+    def test_a_manifest_in_another_directory_finds_its_frames(self, tmp_path):
+        clip = self._clip(tmp_path)
+        out = tmp_path / "run" / "frames"
+        manifest_path = tmp_path / "run" / "notes" / "frames.json"
+        assert frames.main([
+            "extract", str(clip), "--out", str(out),
+            "--manifest", str(manifest_path), "--quality", "5",
+        ]) == 0
+        assert frames.verify_file(manifest_path, check_files=True) == []
+
+    def test_a_manifest_inside_the_frame_directory_is_refused(self, tmp_path):
+        clip = self._clip(tmp_path)
+        with pytest.raises(SystemExit):
+            frames.main([
+                "extract", str(clip), "--out", str(tmp_path / "o"),
+                "--manifest", str(tmp_path / "o" / "frames.json"),
+            ])
+
+    def test_every_written_frame_is_a_distinct_image(self, tmp_path):
+        # A stub that writes the same bytes for every frame would satisfy the
+        # counts and the hashes. The images themselves have to differ.
+        clip = self._clip(tmp_path, seconds=2, rate=10)
+        manifest = frames.extract(clip, tmp_path / "distinct", fps="native", quality=5)
+        hashes = [entry["sha256"] for entry in manifest["frames"]]
+        assert len(set(hashes)) == len(hashes)
+
+    def test_audio_only_tail_is_refused_unless_acknowledged(self, tmp_path):
+        clip = tmp_path / "tail.mp4"
+        frames.subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "testsrc=size=160x120:rate=10:duration=2",
+                "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
+                "-pix_fmt", "yuv420p", "-c:v", "libx264",
+                "-c:a", "aac", str(clip),
+            ],
+            check=True,
+        )
+        with pytest.raises(SystemExit) as exc:
+            frames.extract(clip, tmp_path / "t1", fps="native", quality=5)
+        assert "no picture" in str(exc.value)
+
+        manifest = frames.extract(
+            clip, tmp_path / "t2", fps="native", quality=5, allow_video_tail=True
+        )
+        assert manifest["coverage"]["video_tail"] > 1.0
+        assert manifest["coverage"]["complete"] is True
+        problems = frames.verify_manifest(manifest)
+        assert problems == []

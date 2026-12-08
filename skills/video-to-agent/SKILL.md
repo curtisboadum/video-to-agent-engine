@@ -45,9 +45,11 @@ python3 "$SKILL_DIR/scripts/frames.py" verify notes/frames.json --check-files
 
 - `--fps native` writes **every decoded frame**, so there is no interval the
   video passes through unseen. This is the default and the audit-grade set.
-- `--fps 1` is the budgeted pass for long videos. The manifest still proves
-  coverage, and `--max-frames` **refuses rather than truncates**: a silent cap
-  is how a long video loses its tail.
+- `--fps 1` is the budgeted pass for long videos. It reports **`SAMPLED`**, not
+  `GAP-FREE`: sampling drops footage between samples by design, so write
+  "sampled at 1 fps" in the SPEC rather than implying nothing was missed.
+  `--max-frames` **refuses rather than truncates** — a silent cap is how a long
+  video loses its tail.
 - Timestamps are measured from ffmpeg's own `showinfo` output for the frame it
   actually wrote, never assumed as `i / fps`. The extractor does not seek,
   because `-ss` makes ffmpeg emit frames it then discards and shifts every
