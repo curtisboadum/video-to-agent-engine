@@ -15,7 +15,9 @@ the council/QA plumbing. Nothing here installs itself.
 
 The extractor writes every decoded frame and a manifest that proves the timeline
 has no holes. It needs FFmpeg and a video you are allowed to use; no model, key,
-or network.
+or network. A budgeted `--fps 1` pass reports `SAMPLED` instead of `GAP-FREE`:
+sampling drops footage between samples by design, so only a native pass may
+claim the picture is covered.
 
 ```sh
 python3 skills/video-to-agent/scripts/frames.py extract "$VIDEO" \
