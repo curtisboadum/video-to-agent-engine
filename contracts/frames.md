@@ -4,11 +4,41 @@
 
 ## What it guarantees
 
-The union of `[t_i, t_i + interval)` over every extracted frame equals
-`[0, duration)`, with no hole wider than one frame interval plus 5%. The 5% is
-there because a 1/30 s time base rounds `0.0333333` to `0.033`; it is not a
-budget for missing frames. The script refuses to write a manifest that cannot
-show this.
+Every instant of the *picture* is represented by an extracted frame. What that
+requires depends on how the frames were chosen, and the script does not blur the
+two, because one rule cannot be both strict enough to catch a dropped frame and
+loose enough to accept a legitimately held one.
+
+- **`--fps native`** keeps every decoded frame. A frame is displayed until the
+  next one, so a long hold is not a blind spot: the held frame is exactly what
+  is on screen. The proof is arithmetic — the frames written must equal the
+  frame count the container declares. A dropped frame is a refusal.
+- **`--fps N`** drops frames deliberately, and this is where the guarantee
+  stops. Sampling cannot promise that nothing happened between samples: a
+  2.4 s clip sampled at 1 fps yields two frames and silently omits whatever
+  happened in between. The summary line therefore says **`SAMPLED`**, never
+  `GAP-FREE`, and the manifest records `fps` as the rate. A step wider than
+  `interval * 1.05` is still reported as a gap, because that means the sampling
+  was coarser than the rate being claimed. The 5% absorbs a 1/30 s time base
+  rounding `0.0333333` to `0.033`; it is not a budget for missing frames.
+
+Only a native run may be described as covering the picture. Saying "gap-free"
+about a 1 fps pass is the same overclaim as the 5 s tolerance this replaced,
+only harder to see.
+
+Coverage is measured against the **video stream's** duration, and from its own
+start time, not the container's. A file whose audio outlasts its picture, or
+whose picture starts late, is refused by default: sound with no frames is
+content the extraction cannot show, and silently absorbing it into a duration
+the frames cannot reach is the same class of lie. `--allow-video-tail` extracts
+the picture and records that span instead of pretending it was covered.
+
+Exactly one video stream is decoded, `0` unless `--stream N` says otherwise,
+and the same index is probed, so the frame count and the JPEGs always describe
+the same track. A rotated file is written upright, so `--max-width` caps the
+width, not the longest side.
+
+The script refuses to write a manifest that cannot show this.
 
 ## Inputs
 
@@ -19,14 +49,23 @@ show this.
   `1`. Fractional rates are accepted.
 - `--max-frames N` — a budget assertion, not a cap. Exceeding it exits non-zero
   before decoding. Frames are never silently dropped.
-- `--max-width W` — optional downscale; the aspect ratio is preserved.
+- `--max-width W` — optional downscale; the aspect ratio is preserved. This
+  caps the width, so a rotated portrait file can be taller than `W`.
 - `--quality Q` — ffmpeg `-q:v`, 2 (best) to 31 (worst). Default 2.
-- `--manifest PATH` — default `<out>/../frames.json`.
+- `--manifest PATH` — default `<out>/../frames.json`. It must not point inside
+  `--out`, where it could collide with a JPEG. `frames_dir` is stored relative
+  to the manifest's own directory, so moving the pair together still verifies.
+- `--stream N` — video stream index to decode; default `0`.
+- `--allow-video-tail` — accept a source with unpictured audio at the start or
+  end. The span is recorded in the manifest (`source.video_tail`,
+  `coverage.video_tail`, `source.video_start`) and printed as a warning.
 
 `verify`:
 - `manifest` — a `frames.json` written by `extract`.
 - `--check-files` — also require every listed frame to exist with a matching
-  SHA-256.
+  SHA-256. A manifest whose entries carry no hash cannot satisfy this: "the
+  file exists" is true of one image standing in for the whole sequence, so a
+  missing or malformed hash is reported instead of skipped.
 
 ## Outputs
 
@@ -41,6 +80,9 @@ show this.
   "extraction": {"fps": "native", "frame_interval": 0.033333,
                  "max_width": 640, "quality": 2,
                  "ffmpeg": "ffmpeg version 9.1 ...", "seek": null},
+  // added only when the picture ends before the file does:
+  // "source": {... "video_duration": 60.5, "video_tail": 2.0},
+  // "coverage": {... "video_tail": 2.0},
   "frames_dir": "frames",
   "frame_count": 1815,
   "frames": [{"index": 0, "time": 0.0, "file": "frame_t00m00s000.jpg",
@@ -77,13 +119,27 @@ against the checked-in manifest.
   seek-drift detector: the timestamp-to-file mapping is the thing that would be
   wrong, so nothing is written up as evidence.
 - `--max-frames` exceeded → `SystemExit` with the actual count and the ways out.
+- A native extraction lists a different number of frames than the container
+  declares → `SystemExit`, and `verify` refuses such a manifest too. Without
+  the source's own count there is nothing to compare against, so a native
+  manifest that omits `declared_frame_count` is also refused.
+- The video stream ends more than 0.5 s before the container → `SystemExit`
+  naming the tail, unless `--allow-video-tail` records it.
 - Two frames round to the same millisecond name → `SystemExit`; the rate is too
-  dense for millisecond labels.
-- `verify` finds a gap, a non-monotonic time, a broken index, or a missing or
-  changed file → exit 1 with every reason listed.
-- A hole wider than `interval * 1.05` is a gap. A hole of exactly one interval
-  is not: consecutive frames at a constant rate plus rounding must not read as
-  a failure.
+  dense for millisecond labels. Names are built from the measured timestamp, so
+  a variable-rate frame is never labelled with a time it was not shown at.
+- ffmpeg reports a decode error ("corrupt decoded frame", "error while
+  decoding", "concealing …", "Invalid data found") → `SystemExit`. A JPEG is
+  written whether or not the frame decoded cleanly, so file count alone cannot
+  certify the run.
+- `verify` finds a gap, a non-monotonic or non-finite time, a broken index, a
+  duplicate file name, a frame-count mismatch, or (with `--check-files`) a
+  missing, resized or changed file, or an entry without a valid SHA-256 → exit
+  1 with every reason listed.
+- In sampled mode a hole wider than `interval * 1.05` is a gap; a hole of
+  exactly one interval is not, because constant-rate rounding must not read as
+  a failure. In native mode a hold is never a gap — only a missing frame is,
+  and that is caught by the count.
 
 ## Why it never seeks
 
