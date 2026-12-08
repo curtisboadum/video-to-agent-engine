@@ -127,7 +127,7 @@ The transcript brief rounds the greeting to `2.8–8.7 s`; the VTT's final greet
 - VTT `00:53.065–00:57.385` — Agent: `But I can help you explore your sales process or any challenges you might be facing.`
 - `frame_t00m53s.jpg` shows `Your assistant is speaking` at 53.0 s, 0.065 s before the offer cue; `frame_t00m55s.jpg` shows speaking during the offer.
 - VTT `00:57.385–00:59.385` — Agent: `What's your biggest prospecting challenge right now?`
-- `frame_t00m57s.jpg` shows speaking at 57.0 s, still in the offer; `frame_t00m59s.jpg` shows speaking during the final question; `frame_t00m60s.jpg` shows speaking after the VTT cue ends. The last sampled frame at 60.0 s is still speaking, 0.615 s after the VTT final cue ends at 59.385.
+- `frame_t00m57s.jpg` shows speaking at 57.0 s, still in the offer; `frame_t00m59s.jpg` shows speaking during the final question; `frame_t01m00s.jpg` shows speaking after the VTT cue ends. The last sampled frame at 60.0 s is still speaking, 0.615 s after the VTT final cue ends at 59.385.
 - The last sampled frame at 60.0 s is still speaking; the file ends at 60.5 s with no later state observed. The prospect never answers the final question in the VTT. There is no `Disconnect` click, no ended state, no summary, and no reset. **The clip ends mid-call.**
 
 ## 5. GOTCHAS
@@ -136,7 +136,7 @@ The transcript brief rounds the greeting to `2.8–8.7 s`; the VTT's final greet
 
 2. **The 26.0 s line interrupts the pending booking turn, not audible agent speech.** VTT `00:26.000–00:29.430` has the prospect say `Sorry to interrupt, we also work with enterprise clients.` No agent cue exists in the VTT between `00:23.500` and `00:29.440`; `frame_t00m26s.jpg` is `Thinking...`, and `frame_t00m27s.jpg` through `frame_t00m29s.jpg` are `Listening to you`. The line interrupts the booking turn while the UI is thinking, before any agent answer cue appears. It is not a barge-in over audible agent speech and does not demonstrate cut-off TTS.
 
-3. **The UI state labels lag the VTT.** `frame_t00m02s.jpg` is still `Connecting to your agent...` at 2.0 s while the first agent cue starts at `00:02.780`. `frame_t00m20s.jpg` is speaking at 20.0 s, 0.595 s after the agent question cue ends at `00:19.405`. `frame_t00m30s.jpg` is `Thinking...` at 30.0 s, 0.56 s after the agent response starts at `00:29.440`. `frame_t00m50s.jpg` is `Thinking...` at 50.0 s, 0.535 s after the refusal starts at `00:49.465`. `frame_t00m60s.jpg` is still speaking at 60.0 s, 0.615 s after the final cue ends at `00:59.385`. The transcript explicitly says the UI state labels are not frame-accurate to the audio.
+3. **The UI state labels lag the VTT.** `frame_t00m02s.jpg` is still `Connecting to your agent...` at 2.0 s while the first agent cue starts at `00:02.780`. `frame_t00m20s.jpg` is speaking at 20.0 s, 0.595 s after the agent question cue ends at `00:19.405`. `frame_t00m30s.jpg` is `Thinking...` at 30.0 s, 0.56 s after the agent response starts at `00:29.440`. `frame_t00m50s.jpg` is `Thinking...` at 50.0 s, 0.535 s after the refusal starts at `00:49.465`. `frame_t01m00s.jpg` is still speaking at 60.0 s, 0.615 s after the final cue ends at `00:59.385`. The transcript explicitly says the UI state labels are not frame-accurate to the audio.
 
 4. **The first booking boundary is deferred to the re-ask.** The agent first says `I can't book meetings in this demo environment.` at `00:49.465`, after the 47.5 s re-ask. The 23.5 s request receives no verbal boundary and no visible decline; it goes unanswered while the agent responds to the interruption. A builder cannot tell from this clip whether that was a deliberate turn-taking choice, a dropped request, or a missing response path.
 
@@ -144,7 +144,7 @@ The transcript brief rounds the greeting to `2.8–8.7 s`; the VTT's final greet
 
 6. **Long silences pass without timeout behavior.** The largest gap is `00:36.560–00:47.500`, 10.94 s with no prospect speech; `frame_t00m47s.jpg` and `frame_t00m48s.jpg` remain `Listening to you`. Other gaps are `00:08.460–00:09.520` (1.06 s), `00:19.405–00:23.500` (4.095 s), and `00:59.385` to the 60.5 s clip end (1.115 s). No re-prompt, silence threshold, or hangup is visible.
 
-7. **The last sampled UI state is speaking, not listening.** `frame_t00m60s.jpg` still shows `Your assistant is speaking`; the VTT final cue ends at `00:59.385`, but the card has not returned to listening by the last sampled second. There is no ended call, no duration, no summary, no transcript, and no reset-to-idle state. The recording stops rather than completes a call lifecycle.
+7. **The last sampled UI state is speaking, not listening.** `frame_t01m00s.jpg` still shows `Your assistant is speaking`; the VTT final cue ends at `00:59.385`, but the card has not returned to listening by the last sampled second. There is no ended call, no duration, no summary, no transcript, and no reset-to-idle state. The recording stops rather than completes a call lifecycle.
 
 8. **There is no transcript or “heard” confirmation in the UI.** The card shows only the current state; it does not show user bubbles, agent bubbles, ASR text, or a confidence indicator. A reviewer cannot verify what the agent actually heard from the frames. The only dialogue record is the sidecar VTT/transcript.
 

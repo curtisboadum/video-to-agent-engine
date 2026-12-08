@@ -9,16 +9,19 @@ host-agent or provider work.
 
 1. **TDD first.** Write the failing test before the implementation. Red,
    green, refactor. No exceptions for "simple" code.
-2. **Chunk long videos.** ~10-minute chunks, one reading per chunk, so
+2. **Frames before readers.** `scripts/frames.py` extracts the evidence set and
+   refuses to produce a manifest with a hole. Reader notes then cite real frame
+   files. Never estimate a timestamp as `i / fps`.
+3. **Chunk long videos.** ~10-minute chunks, one reading per chunk, so
    per-second density never degrades with length.
-3. **Two readers when both are configured.** Reader A is a host `/watch` run;
+4. **Two readers when both are configured.** Reader A is a host `/watch` run;
    Reader B is Gemini. A local file uploaded to Gemini leaves the machine.
-4. **Council and QA gates advise a human.** Pinned free models review the work;
+5. **Council and QA gates advise a human.** Pinned free models review the work;
    a model verdict is not proof and does not replace review.
-5. **Free models only.** `scripts/free_models.py` refuses any model missing
+6. **Free models only.** `scripts/free_models.py` refuses any model missing
    from the catalogue or not exactly $0 on prompt and completion. Unknown means
    paid. If a pinned ID disappears, the gate fails closed.
-6. **Provenance ships.** A proposed skill carries its own SPEC.md and notes/.
+7. **Provenance ships.** A proposed skill carries its own SPEC.md and notes/.
 
 ## Offline and network
 
@@ -34,9 +37,9 @@ use the network when you invoke them.
 ```
 skills/video-to-agent/  SKILL.md (procedure) + scripts/ (helpers)
 tests/                  offline pytest suite + catalogue fixture
-contracts/              exact inputs/outputs/checks for coverage, council, qa
-map/PIPELINE.md         readers -> notes -> SPEC -> build -> QA + effects
-_tools/                 links.py, index.py, coverage_walk.py, doctor.py
+contracts/              exact inputs/outputs/checks for frames, coverage, council, qa
+map/PIPELINE.md         frames -> readers -> notes -> SPEC -> build -> QA + effects
+_tools/                 links.py, index.py, coverage_walk.py, frames_walk.py, doctor.py
 models.json, MODELS.md  pinned roster, prices, verification date
 ```
 
@@ -44,8 +47,10 @@ models.json, MODELS.md  pinned roster, prices, verification date
 
 ```bash
 make venv             # create .venv, install requirements-dev.txt
-make verify           # ruff, offline pytest, coverage walk, compileall, links, index
+make verify           # ruff, offline pytest, coverage + frames walk, compileall, links, index
 make verify-network   # live OpenRouter catalogue check
+make frames           # extract every decoded frame from the case-study clip
+make frames-check     # verify the checked-in manifest proves gap-free coverage
 make doctor           # python, ffmpeg, ffprobe, yt-dlp, opencode
 ```
 
@@ -56,6 +61,9 @@ make doctor           # python, ffmpeg, ffprobe, yt-dlp, opencode
 - Never commit keys. Keep `GEMINI_API_KEY`/`OPENROUTER_API_KEY` in the
   environment or user config, never in the repository.
 - Timestamps from vision models are reconstructions. The reconciler deletes
-  them; exact on-screen strings win.
+  them; exact on-screen strings win. Frame timestamps come from `frames.py`,
+  which measures them from ffmpeg output.
+- The extractor must never seek. `-ss`/`-t`/`-to` break the one-to-one mapping
+  between `showinfo` lines and written files, and a test asserts their absence.
 - SINGLE SOURCE claims fail loudly. OPEN QUESTIONS get asked, never guessed.
 - Do not call the pipeline fully local or zero cost; remote readers and quotas change.

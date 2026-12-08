@@ -11,6 +11,9 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      REQUIRE_FFMPEG: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -20,6 +23,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      # The runner image ships no ffmpeg, and apt on this runner blocked on the
+      # image's dpkg lock for the full step timeout in two consecutive runs. A
+      # static build is cached by the action and needs no package manager.
+      # Pinned to the commit behind the v3 tag, not a moving tag.
+      - name: Set up ffmpeg and ffprobe
+        uses: FedericoCarboni/setup-ffmpeg@36c6454b5a2348e7794ba2d82a21506605921e3d
+        with:
+          ffmpeg-version: release
+      # The extractor's integration tests skip when ffmpeg is absent, which would
+      # make a green job that never exercised them. Make that skip impossible.
+      - name: Require ffmpeg
+        run: |
+          command -v ffmpeg >/dev/null || { echo "::error::ffmpeg is missing"; exit 1; }
+          command -v ffprobe >/dev/null || { echo "::error::ffprobe is missing"; exit 1; }
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
       - name: Install dev dependencies
         run: python -m pip install -r requirements-dev.txt
       - name: Ruff
@@ -28,6 +47,10 @@ jobs:
         run: python -m pytest -q
       - name: Coverage walkthrough
         run: python _tools/coverage_walk.py
+      - name: Frames walkthrough
+        run: python _tools/frames_walk.py
+      - name: Frame extractor end-to-end
+        run: python -m pytest -q tests/test_frames.py
       - name: Compile
         run: python -m compileall -q skills _tools tests
       - name: Links
