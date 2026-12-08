@@ -1,0 +1,38 @@
+[
+  {
+    "time": 0,
+    "file": "frame_t00m00s.jpg",
+    "sha256": "74ec1c5fe7cc78c0e703fff8281252b2f5b2b80f6ec30af24503396400dedaf3",
+    "ocr": "SDR / voice studio YOUR SALES ASSISTANT A conversation starts here. Talk to your Al SDR. Test its voice, response time and how it listens before connecting your phone line. Start a test conversation Allow microphone access when prompted, Deepgram Nova-3. - GPT-4o-minivi CartesiaSonic-3 LOCAL DEMO"
+  },
+  {
+    "time": 5,
+    "file": "frame_t00m05s.jpg",
+    "sha256": "862085ed65ca178fa486bcf0839c7780ca71bab831c58ce822a9bfd870b67848",
+    "ocr": "SDR / voice studio LOCAL DEMO YOUR SALES ASSISTANT A conversation starts here. Talk to your Al SDR. Test its voice, response time and how it listens before connecting your phone line. tis speaking wekit - Cartesia Sonic-2 not connected"
+  },
+  {
+    "time": 23,
+    "file": "frame_t00m23s.jpg",
+    "sha256": "042ccea90fd6808e3569f892fbde60f216e780cd724846061294a0997429983a",
+    "ocr": "SDR / voice studio LOCAL DEMO YOUR SALES ASSISTANT A conversation starts here. Talk to your Al SDR. Test its voice, response time and how it listens before connecting your phone line. GPT-4o-minivia Livekit. - Cartesia Sonio-3 Demo mode - No calls pl not connected"
+  },
+  {
+    "time": 26,
+    "file": "frame_t00m26s.jpg",
+    "sha256": "1d7e1b043b9bfdfab12413268618b4b65c4ada9650f3fb3e0628c38adc056b99",
+    "ocr": "SDR / voice studio LOCAL DEMO YOUR SALES ASSISTANT A conversation starts here. Talk to your Al SDR. Test its voice, response time and how it listens before connecting your phone line. Thinking ror 1 1 1 4 4 BRD pisconnect GPT-4o-minivia Livekit - Cartesia Sonio-3 Demo mode : No calls pax not connected"
+  },
+  {
+    "time": 49,
+    "file": "frame_t00m49s.jpg",
+    "sha256": "b0984fe496490656469f4102004bb81e0b92676e502b43fddb5f2a2f611e63f3",
+    "ocr": "SDR / voice studio LOCAL DEMO YOUR SALES ASSISTANT A conversation starts here. Talk to your Al SDR. Test its voice, response time and how it listens before connecting your phone line. Listening to you Deepgram Nova-3. - GPT-4o-miniviaLivekit - Cartesia Sonic-3 not connected"
+  },
+  {
+    "time": 50,
+    "file": "frame_t00m50s.jpg",
+    "sha256": "2ce946a48d91abf5982d20b3044128d0af977da7a812b05209d8e1b352a1f4f6",
+    "ocr": "SDR / voice studio LOCAL DEMO YOUR SALES ASSISTANT A conversation starts here. Talk to your Al SDR. Test its voice, response time and how it listens before connecting your phone line. Thinking. GPT-4o-miniviaLivekit - Cartesia Sonio-3 Demo mode : No calls placed - Mee not connected"
+  }
+]

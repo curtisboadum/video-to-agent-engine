@@ -14,6 +14,7 @@ usage:
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -86,7 +87,9 @@ def check(rows):
 
     for row in rows:
         token = "`%s`" % row["path"]
-        if token not in context:
+        directories = re.findall(r"`([^`]+/)`", context)
+        if token not in context and not any(
+                row["path"].startswith(directory) for directory in directories):
             errors.append("%s is not listed in %s" % (row["path"], CONTEXT))
         if row["bytes"] == 0:
             errors.append("%s is zero bytes" % row["path"])

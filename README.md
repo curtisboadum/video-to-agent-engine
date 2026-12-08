@@ -43,6 +43,22 @@ See the [skill guide](skills/video-to-agent/SKILL.md) for orchestration and
 prerequisites, the [command definition](commands/video-to-agent.md) for inputs,
 and the [pipeline map](map/PIPELINE.md) for what runs where.
 
+## Case study
+
+A real 60.5 s run on the SDR phone-agent template demo: local VoiceStudio
+Champion prospect, actual Cartesia agent, 61 one-fps frames, 14 captions,
+coverage and a split QA verdict.
+
+[Open the case study](https://curtisboadum.github.io/video-to-agent-engine/) ·
+[source video](https://curtisboadum.github.io/sdr-voice-studio-demo/) ·
+[SPEC](case-study/SPEC.md) · [coverage](case-study/coverage.json) ·
+[QA](case-study/qa.json)
+
+- Reader B was unavailable; the SPEC is SINGLE SOURCE, not corroborated.
+- QA is split: one reviewer REJECT, one 10/10 PASS. The artifact check is green.
+  No PASS is claimed.
+- The run is one synthetic demo, not a benchmark; see the page's limits.
+
 ## Models and cost
 
 The council uses **four free voters plus one free chairman, currently
