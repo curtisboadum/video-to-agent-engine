@@ -87,6 +87,17 @@ class TestTimelineStats:
         assert stats["gaps"] == []
         assert stats["complete"] is True
 
+    def test_hole_wider_than_one_interval_plus_tolerance_is_a_gap(self):
+        # The tolerance must be small enough that a 1.4-interval hole is not
+        # excused; otherwise "no hole wider than one interval" is false.
+        times = [0.0, 1.4, 2.8, 4.2]
+        stats = frames.timeline_stats(times, 5.6, 1.4)
+        assert stats["gaps"] == []
+        # 0.0 covers [0.0, 1.4); 1.6 covers [1.6, 3.0). The hole is 0.2 s.
+        loose = frames.timeline_stats([0.0, 1.6], 3.0, 1.4)
+        assert loose["gaps"] == [{"start": 1.4, "end": 1.6}]
+        assert loose["complete"] is False
+
     def test_missing_middle_second_is_a_gap(self):
         times = [float(i) for i in range(61) if i != 30]
         stats = frames.timeline_stats(times, self.DURATION, 1.0)

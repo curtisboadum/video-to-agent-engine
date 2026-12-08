@@ -5,8 +5,10 @@
 ## What it guarantees
 
 The union of `[t_i, t_i + interval)` over every extracted frame equals
-`[0, duration)`, with no hole wider than one frame interval. The script refuses
-to write a manifest that cannot show that.
+`[0, duration)`, with no hole wider than one frame interval plus 5%. The 5% is
+there because a 1/30 s time base rounds `0.0333333` to `0.033`; it is not a
+budget for missing frames. The script refuses to write a manifest that cannot
+show this.
 
 ## Inputs
 
@@ -79,6 +81,9 @@ against the checked-in manifest.
   dense for millisecond labels.
 - `verify` finds a gap, a non-monotonic time, a broken index, or a missing or
   changed file → exit 1 with every reason listed.
+- A hole wider than `interval * 1.05` is a gap. A hole of exactly one interval
+  is not: consecutive frames at a constant rate plus rounding must not read as
+  a failure.
 
 ## Why it never seeks
 
@@ -95,3 +100,9 @@ The manifest proves the timeline was *sampled* without holes. It does not prove
 anyone looked at the frames, that the frames are legible, or that the
 interpretation drawn from them is correct. `verify` checks arithmetic and
 hashes; it is not a visual review.
+
+`verify --check-files` resolves `frames_dir` relative to the manifest's own
+directory, and a hand-edited manifest could point it elsewhere; it reads
+whatever it is told to read. That is fine for a local tool with no privilege
+boundary, and it is why the manifest is an artifact to verify rather than a
+security control.
