@@ -1,7 +1,7 @@
 PY = $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
 VENV ?= .venv
 
-.PHONY: help venv verify verify-network doctor lint test coverage compile links index clean
+.PHONY: help venv verify verify-network doctor lint test coverage compile links index artifact-check case-study clean
 
 help:
 	@echo "make venv           create .venv and install requirements-dev.txt"
@@ -14,7 +14,7 @@ venv:
 	$(VENV)/bin/python -m pip install --upgrade pip
 	$(VENV)/bin/pip install -r requirements-dev.txt
 
-verify: lint test coverage compile links index
+verify: lint test coverage compile links index artifact-check
 	@echo "verify: OK"
 
 verify-network:
@@ -40,6 +40,12 @@ links:
 
 index:
 	$(PY) _tools/index.py --check
+
+artifact-check:
+	./case-study-artifact/check.sh
+
+case-study:
+	$(PY) case-study/build_page.py
 
 clean:
 	rm -rf .pytest_cache .ruff_cache

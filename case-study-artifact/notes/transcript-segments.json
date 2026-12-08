@@ -1,0 +1,72 @@
+[
+  {
+    "start": 2.78,
+    "end": 3.5,
+    "text": "Agent: Hello."
+  },
+  {
+    "start": 3.74,
+    "end": 6.7,
+    "text": "Agent: I'm an AI sales assistant in a demo environment."
+  },
+  {
+    "start": 7.18,
+    "end": 8.46,
+    "text": "Agent: What does your business sell?"
+  },
+  {
+    "start": 9.52,
+    "end": 15.0,
+    "text": "Prospect: Hi, we sell accounting software to small businesses. Most of our leads come from referrals."
+  },
+  {
+    "start": 15.005,
+    "end": 16.365,
+    "text": "Agent: That sounds interesting."
+  },
+  {
+    "start": 16.845,
+    "end": 19.405,
+    "text": "Agent: Who are your typical clients within the small business sector?"
+  },
+  {
+    "start": 23.5,
+    "end": 25.39,
+    "text": "Prospect: Can you book a meeting for me?"
+  },
+  {
+    "start": 26.0,
+    "end": 29.43,
+    "text": "Prospect: Sorry to interrupt, we also work with enterprise clients."
+  },
+  {
+    "start": 29.44,
+    "end": 33.52,
+    "text": "Agent: No problem at all. It's great to hear you also work with enterprise clients."
+  },
+  {
+    "start": 33.68,
+    "end": 36.56,
+    "text": "Agent: What is your current sales process for reaching out to these prospects?"
+  },
+  {
+    "start": 47.5,
+    "end": 49.45,
+    "text": "Prospect: So there's no way to book a meeting?"
+  },
+  {
+    "start": 49.465,
+    "end": 52.505,
+    "text": "Agent: That's correct. I can't book meetings in this demo environment."
+  },
+  {
+    "start": 53.065,
+    "end": 57.385,
+    "text": "Agent: But I can help you explore your sales process or any challenges you might be facing."
+  },
+  {
+    "start": 57.385,
+    "end": 59.385,
+    "text": "Agent: What's your biggest prospecting challenge right now?"
+  }
+]

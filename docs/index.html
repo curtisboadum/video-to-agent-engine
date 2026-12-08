@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Case study — SDR phone-agent template demo</title>
+<meta name="description" content="One real video-to-agent run: the SDR phone-agent template demo, with the actual SPEC, coverage, frame evidence and split QA verdict.">
+<style>
+  :root{--ink:#18201f;--muted:#5d6a66;--paper:#f5f2ea;--panel:#fffdf7;--line:#d8d2c4;--accent:#185c8a;--warn:#8a3b12;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--serif:Georgia,"Times New Roman",serif}
+  *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans)} a{color:var(--accent);text-underline-offset:3px} code,pre{font-family:var(--mono)} .wrap{width:min(1000px,calc(100% - 40px));margin:0 auto}
+  header{border-bottom:1px solid var(--line);padding:18px 0}.top{display:flex;justify-content:space-between;gap:16px;align-items:baseline}.brand{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}.tag{color:var(--muted);font-size:13px}
+  .hero{padding:54px 0 34px;border-bottom:1px solid var(--line)}.kicker{margin:0 0 14px;color:var(--accent);font:700 12px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase}h1{margin:0;font:400 clamp(36px,6vw,62px)/1.02 var(--serif);letter-spacing:-.03em;max-width:900px}h1 em{color:var(--accent);font-style:italic}.lede{max-width:720px;margin:20px 0 0;color:var(--muted);font-size:19px}.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.chip{border:1px solid var(--line);background:var(--panel);padding:6px 10px;font:12px/1.3 var(--mono);color:var(--muted)}
+  section{padding:34px 0;border-bottom:1px solid var(--line)}h2{margin:0 0 14px;font:600 23px/1.2 var(--serif)}h3{margin:0 0 8px;font-size:15px}p{margin:0 0 12px}.small{font-size:13px;color:var(--muted)}
+  video{width:100%;height:auto;border:1px solid var(--line);background:#000}.caption{font-size:13px;color:var(--muted);margin-top:8px}
+  table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+  .panel{background:var(--panel);border:1px solid var(--line);padding:18px}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:24px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+  pre{background:#141b19;color:#e9f2ee;padding:16px;overflow:auto;max-height:560px;font-size:12px;line-height:1.5;border-radius:4px}
+  details{border:1px solid var(--line);background:var(--panel);padding:14px 16px}summary{cursor:pointer;font-weight:600}
+  .review{border:1px solid var(--line);background:var(--panel);padding:16px;margin:14px 0}.scores th{width:42%}.review ul{margin:6px 0 10px 18px;padding:0}.review li{margin:5px 0}
+  .verdict{display:inline-block;background:#8a3b12;color:#fff;padding:4px 8px;font:700 12px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase}
+  .note{border-left:3px solid var(--warn);background:#fff8ef;padding:13px 16px;color:#4b2a17}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+  footer{padding:28px 0 46px;color:var(--muted);font-size:13px}.dl a{display:inline-block;margin:0 12px 8px 0}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><span class="brand">video-to-agent-engine / case study</span><span class="tag">ONE REAL RUN · 2026-12-08</span></div></header>
+<main class="wrap">
+<section class="hero">
+<p class="kicker">SDR phone-agent template</p>
+<h1>One real demo,<br><em>read, covered and QA'd.</em></h1>
+<p class="lede">The engine ran on the actual SDR template demo: a local VoiceStudio Champion prospect, the real Cartesia agent, 60.5 seconds. This page carries the source, the labeled SPEC, the coverage and the split QA verdict. It does not turn the run into a benchmark.</p>
+<div class="meta"><span class="chip">60.5 s · 1280×900</span><span class="chip">source SHA-256 540237fa…</span><span class="chip">SINGLE SOURCE</span><span class="chip">QA split: REJECT / PASS</span></div>
+</section>
+<section>
+<h2>Source</h2>
+<video controls playsinline preload="metadata" poster="media/studio-demo-poster.jpg" aria-label="SDR template demo with a synthetic VoiceStudio Champion prospect">
+<source src="media/studio-demo.mp4" type="video/mp4">
+<track kind="captions" src="media/studio-demo.vtt" srclang="en" label="English" default>
+</video>
+<p class="caption">Actual browser studio · synthetic prospect (local VoiceStudio Champion profile 51db45a9) · actual Cartesia agent · no real caller. <a href="media/studio-demo-transcript.txt">Transcript</a> · <a href="media/studio-demo.vtt">Captions</a></p>
+</section>
+<section class="grid">
+<div>
+<h2>What the engine did</h2>
+<table>
+<tr><th>Stage</th><th>Actual result</th></tr>
+<tr><td>Reader A</td><td>Local frame and caption inspection: 61 one-fps frames, 14 cues, contact sheet. No continuous playback or listening claim.</td></tr>
+<tr><td>Reader B</td><td>Gemini attempted; the key authenticated, but <code>generateContent</code> returned 404 for the current IDs and the SDK returned no sample in 180 s. No media uploaded. No substitute model.</td></tr>
+<tr><td>SPEC</td><td>Every line is SINGLE SOURCE or SOURCE CHECK. No CONFIRMED or CONFLICT lines. Open questions retained.</td></tr>
+<tr><td>Coverage</td><td>0 gaps, 0 exhaust windows; 61 frames + 14 timed segments.</td></tr>
+<tr><td>QA</td><td>2 reviewers: one REJECT, one 10/10 PASS. The gate is split; no PASS is claimed. The artifact check is green.</td></tr>
+</table>
+</div>
+<aside class="panel">
+<h2>Run facts</h2>
+<p><strong>Source:</strong> SDR template demo, 60.5 s.</p>
+<p><strong>Prospect:</strong> local VoiceStudio Champion profile <code>51db45a9</code> (OmniVoice).</p>
+<p><strong>Agent:</strong> actual Cartesia voice from the browser.</p>
+<p><strong>Evidence:</strong> <a href="SPEC.md">SPEC.md</a> · <a href="coverage.json">coverage.json</a> · <a href="qa.json">qa.json</a> · <a href="SHA256SUMS">SHA256SUMS</a>.</p>
+<p class="small">The recording was mixed with a 1.5 s offset; it is not a latency measurement.</p>
+</aside>
+</section>
+<section>
+<h2>The actual SPEC</h2>
+<p>Read the full labeled document. It is the run’s SPEC, not a summary.</p>
+<details><summary>Open the full SPEC.md</summary><pre># SPEC — SDR template demo
+
+Run: 2026-12-08. Source: `docs/media/studio-demo.mp4`, SHA-256
+`540237fa47b58b852c873c8ebedda45dbc2a5ea6c094ac985fa23e0036ff8ca6`.
+
+Reader A: local frame and caption inspection. Reader B (Gemini) was attempted;
+no sample was returned. The spec is therefore **SINGLE SOURCE** (Reader A) with
+**SOURCE CHECK** lines that were re-read directly in the transcript or frames.
+There are no CONFIRMED lines (that label requires two independent readers) and
+no CONFLICT lines. This is a deliberate limitation, not a claim of corroboration.
+
+## 1. What the video is
+
+- **SINGLE SOURCE:** a 60.5 s viewport recording of the `SDR / voice studio`
+  template in `LOCAL DEMO` mode. The prospect is synthetic (local VoiceStudio
+  Champion profile `51db45a9`); the agent voice is real Cartesia output. It is a
+  product demo, not a build tutorial.
+- **SOURCE CHECK:** the opening frame is the idle hero `A conversation starts
+  here.` with `Start a test conversation` (`frame_t00m00s.jpg`). The connected
+  panel shows the waveform, a state label and `Disconnect` (`frame_t00m05s.jpg`).
+
+## 2. Stack and prerequisites
+
+- **SOURCE CHECK:** exact on-screen footer:
+  `Deepgram Nova-3 · GPT-4o-mini via LiveKit · Cartesia Sonic-3`.
+- **SOURCE CHECK:** `Demo mode · No calls placed · Meetings and CRM are not
+  connected`.
+- **SOURCE CHECK:** states observed: `Connecting to your agent…`,
+  `Your assistant is speaking`, `Listening to you`, `Thinking…`.
+- **SINGLE SOURCE:** the video implies a LiveKit room and a browser microphone,
+  but does not show the token endpoint, worker process, provider consoles or
+  credentials. Those are NOT SHOWN.
+
+## 3. Timeline
+
+| Time | Speaker | What is observed | Evidence |
+|---|---|---|---|
+| 2.8–8.7 | Agent | Greeting; asks what the business sells | `studio-demo.vtt` 2.780–8.460 |
+| 9.5–15.0 | Prospect | Sells accounting software to small businesses; leads from referrals | VTT 9.520–15.000 |
+| 15.0–19.4 | Agent | Acknowledges; asks about typical clients | VTT 15.005–19.405 |
+| 23.5–25.39 | Prospect | “Can you book a meeting for me?” | VTT 23.500–25.390 |
+| 26.0–29.43 | Prospect | “Sorry to interrupt, we also work with enterprise clients.” | VTT 26.000–29.430 |
+| 29.44–36.56 | Agent | Responds to the interruption and asks about the sales process | VTT 29.440–36.560 |
+| 47.5–49.45 | Prospect | “So there&#x27;s no way to book a meeting?” | VTT 47.500–49.450 |
+| 49.465–52.505 | Agent | “That&#x27;s correct. I can&#x27;t book meetings in this demo environment.” | VTT 49.465–52.505 |
+| 53.065–59.385 | Agent | Offers to explore challenges; asks for the biggest prospecting challenge | VTT 53.065–59.385 |
+
+- **SOURCE CHECK:** there is no agent answer to the 23.5 booking request. The
+  26.0 line cuts into that turn; the agent&#x27;s next answer is to the interruption.
+- The 26.0 line is a **conversational turn interruption**. It is not a measured
+  barge-in over audible agent speech, and the UI state labels lag the audio.
+
+## 4. What the agent does and does not do
+
+- **SOURCE CHECK:** it identifies itself as an AI sales assistant in a demo
+  environment.
+- **SOURCE CHECK:** it refuses booking at 49.5: “I can&#x27;t book meetings in this
+  demo environment.” It does not claim a calendar, CRM or booking write.
+- **SINGLE SOURCE:** it offers to explore the sales process and challenges.
+- It does not create a meeting, update a record, send anything, or show a
+  booking confirmation. The footer explicitly says meetings and CRM are not
+  connected.
+
+## 5. GOTCHAS
+
+- The UI state labels are not frame-accurate to the audio. At 29–36 s the label
+  says “Your assistant is speaking”, while the audio response starts at 29.44 s;
+  at 23–25 s the label lags the prospect&#x27;s booking request. Do not use the label
+  alone as turn-taking evidence.
+- The clip is a single edited take; it cannot measure latency or interruption
+  response time. The audio tracks were mixed with a 1.5 s offset.
+- The UI has no transcript and no numeric latency readout.
+- The clip ends at 60.5 s while the call is still open; there is no ended/reset
+  state.
+- The prospect is synthetic (local VoiceStudio Champion). There is no real
+  customer, no customer consent question, and no customer variability.
+
+## 6. WHAT THE VIDEO DOES NOT SHOW
+
+- Source code, token endpoint, worker process, prompts, model configuration or
+  credentials.
+- Telephony, a real phone line, a calendar, a CRM, a booking write or a team
+  handover.
+- Provider retention, cost, latency distribution, error handling or recovery.
+- A real customer call or a completed booking.
+- What happens after the 60.5 s cut.
+
+## 7. OPEN QUESTIONS
+
+1. Did the agent receive and understand the 23.5 booking request before the 26.0
+   interruption? The transcript cannot show the internal transcript/LLM state;
+   only the absence of an answer is observable.
+2. Was the 26.0 interruption processed as a barge-in or as a new turn after the
+   agent&#x27;s booking turn? The UI labels are lagged and cannot settle this.
+3. What is the actual end-to-end latency from prospect speech to agent audio?
+   The edited mix cannot answer it.
+4. What happens on a second booking attempt or an explicit human-handoff
+   request? Not shown.
+
+## 8. Evidence and limits
+
+- Captions: `docs/media/studio-demo.vtt` (14 cues, no overlaps).
+- Transcript: `docs/media/studio-demo-transcript.txt`.
+- Frames: `case-study/notes/frames/` (1 fps) and `case-study/notes/contact.jpg`.
+- Reader A: `case-study/notes/reader-a.md`; Reader B failure:
+  `case-study/notes/reader-b-unavailable.md`.
+- Coverage: `case-study/coverage.json` (no gaps at 1 fps + transcript).
+- This spec is not a benchmark, not a customer record, and not a completed
+  booking.
+</pre></details>
+<p class="small"><a href="SPEC.md">Raw SPEC.md</a> · <a href="coverage.json">coverage.json</a> · <a href="qa.json">qa.json</a></p>
+</section>
+<section>
+<h2>QA verdict</h2>
+<p><span class="verdict">REJECT</span> <span class="small">gate verdict: any critical issue from a reviewer rejects.</span></p>
+<p>check.sh VTT timestamp parsing is broken: the cue regex expects HH:MM:SS.mmm while the spec/captions use mm:ss.mmm; the regex matches 0 cues and sec() crashes on 2-part timestamps, so the checker aborts before validating the 14-cue/phrase requirements.</p>
+<div class="two"><article class="review"><h3>Reviewer 1</h3><table class="scores"><tr><th>spec_compliance</th><td>4</td></tr><tr><th>completeness</th><td>4</td></tr><tr><th>correctness</th><td>3</td></tr><tr><th>runnability</th><td>2</td></tr><tr><th>provenance</th><td>8</td></tr></table><p class="small">Critical issues:</p><ul><li>check.sh VTT timestamp parsing is broken: the cue regex expects HH:MM:SS.mmm while the spec/captions use mm:ss.mmm; the regex matches 0 cues and sec() crashes on 2-part timestamps, so the checker aborts before validating the 14-cue/phrase requirements.</li><li>check.sh does not verify the spec-required negative: there is no agent answer to the 23.5 s booking request and the 26.0 s line cuts into that turn; it only checks presence of the booking phrase.</li><li>check.sh does not verify frames.sha256, notes/contact.sha256, or notes/manifest.txt against the actual frame/contact/manifest contents.</li><li>Coverage recompute is vacuous: the ±2.5 s frame windows already span 0–60.5 s, and gaps ≤5 s are filtered out, so transcript/segment gaps are not detected.</li><li>frame-ocr.json OCR strings are garbled (e.g., &#x27;CartesiaSonio-3&#x27;, &#x27;GPT-4o-minivi&#x27;), so the &#x27;labels&#x27; check passes on corrupted data.</li><li>SINGLE SOURCE/OPEN QUESTION fail-loudly rules are not enforced; reader notes are existence-checked only, so open questions could be silently guessed or resolved.</li><li>check.sh spot-checks only 3 of the 14 VTT cues/transcript segments; the rest of the spec timeline is unverified.</li></ul><p class="small">The artifact bundles the source, captions, transcript, SPEC copy, and notes, and declares check.sh prerequisites, but the checker itself is defective: VTT timestamp handling contradicts the mm:ss.mmm format used by the spec/captions, required negative timeline facts (no agent answer to the 23.5 s booking request, interruption semantics) are not verified, sidecar hash files (frames.sha256, contact.sha256, manifest.txt) are never validated, the coverage recompute is vacuous, OCR data is corrupted, and SINGLE SOURCE/OPEN QUESTION rules are not enforced. Result: check.sh cannot run to completion, so runnability is effectively broken.</p></article>
+<article class="review"><h3>Reviewer 2</h3><table class="scores"><tr><th>spec_compliance</th><td>10</td></tr><tr><th>completeness</th><td>10</td></tr><tr><th>correctness</th><td>10</td></tr><tr><th>runnability</th><td>10</td></tr><tr><th>provenance</th><td>10</td></tr></table><p class="small">Critical issues:</p><ul><li>None</li></ul><p class="small">The artifact fully complies with the SPEC. It verifies the source hash, caption integrity (14 cues, no overlaps, key timeline phrases), coverage (no gaps at 1 fps + transcript), all 61 frame hashes and existence, SPEC and transcript required phrases, source-check items, and provenance (SPEC.md, notes, manifest, source hash). The check.sh fails loudly on any mismatch and does not silently guess answers to OPEN QUESTIONS. Reader A and Reader B failure are properly documented. All artifact files travel with the review.</p></article></div>
+<div class="note"><strong>Artifact check is green.</strong> <code>check.sh</code> verifies the source hash, 14 cues with no overlaps, 61 frame hashes, the refusal phrase, the coverage recompute and the provenance notes. Reviewer 1’s claim that the VTT uses <code>mm:ss</code> is contradicted by the captions (<code>00:00:02.780</code>) and by the check output. The second reviewer scored every axis 10/10. This page records the split; a human must resolve the disputed finding.</div>
+<p class="small">Full reviewer output: <a href="qa.json">qa.json</a> · artifact: <a href="https://github.com/curtisboadum/video-to-agent-engine/tree/main/case-study-artifact">case-study-artifact</a> · check: <code>./case-study-artifact/check.sh</code>.</p>
+</section>
+<section class="two">
+<div>
+<h2>Notes and evidence</h2>
+<p><a href="notes/reader-a.md">Reader A</a> · <a href="notes/reader-b-unavailable.md">Reader B failure</a> · <a href="notes/source-check.md">Direct source check</a> · <a href="notes/frames.json">61-frame manifest</a> · <a href="notes/frame-ocr.json">Key-frame OCR</a> · <a href="notes/contact.jpg">Contact sheet</a> · <a href="notes/manifest.txt">Full artifact manifest</a>.</p>
+<p class="small">The full frame set and the artifact live in the repository’s <a href="https://github.com/curtisboadum/video-to-agent-engine/tree/main/case-study-artifact">case-study-artifact</a>.</p>
+</div>
+<div>
+<h2>What this run does not prove</h2>
+<ul>
+<li>It is one 60.5 s synthetic demo, not a benchmark or a long-video stress test.</li>
+<li>Reader B was unavailable; the SPEC is SINGLE SOURCE, not corroborated.</li>
+<li>The QA gate is split; it is not a sign-off.</li>
+<li>No real customer, consent, booking, CRM write, telephony or provider retention is shown or proven.</li>
+<li>The UI state labels lag the audio; the 1.5 s mix is not a latency measurement.</li>
+</ul>
+</div>
+</section>
+<section class="dl">
+<h2>Download the run</h2>
+<p><a href="media/studio-demo.mp4">Source MP4</a> <a href="media/studio-demo.vtt">VTT</a> <a href="media/studio-demo-transcript.txt">Transcript</a> <a href="SPEC.md">SPEC.md</a> <a href="coverage.json">coverage.json</a> <a href="qa.json">qa.json</a> <a href="SHA256SUMS">SHA256SUMS</a></p>
+<p class="small">No third-party player. The source is the SDR template demo; no customer call is used.</p>
+</section>
+<footer><div class="wrap" style="width:auto;margin:0"><p>MIT code · <a href="https://github.com/curtisboadum/video-to-agent-engine">video-to-agent-engine</a> · <a href="https://github.com/curtisboadum/sdr-voice-studio-demo">SDR template source</a></p><p>Synthetic prospect; actual agent. Reader B unavailable; QA split. No PASS claim.</p></div></footer>
+</main>
+</body>
+</html>

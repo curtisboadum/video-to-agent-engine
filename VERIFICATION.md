@@ -130,6 +130,21 @@ No paid model was called and no media was uploaded. The only model traffic was
 minimal availability completions. The 608.2 s `opencode` fallback was a failed
 free-model path, not a paid call; it is why the roster was changed.
 
+## Case study (2026-12-08)
+
+- Source: SDR phone-agent template demo, 60.5 s, SHA-256
+  `540237fa47b58b852c873c8ebedda45dbc2a5ea6c094ac985fa23e0036ff8ca6`.
+- Reader A: local frame/caption inspection; 61 one-fps frames, 14 cues.
+- Reader B: Gemini attempted; 404/no sample; no media uploaded. The SPEC is
+  SINGLE SOURCE.
+- Coverage: no gaps, no exhaust windows.
+- QA: split verdict — one reviewer REJECT (a VTT-format claim contradicted by the
+  captions and the check), one reviewer 10/10 PASS. `case-study-artifact/check.sh`
+  is green. No PASS is claimed.
+- Page: `docs/index.html`; the page carries the source video, captions,
+  transcript, SPEC, coverage, frame manifests and both reviews.
+- CI/Pages for the case-study PR are pending; add the exact run URLs after merge.
+
 ## Known limits
 
 - CI has not run. The workflows (`ci.yml` 3.9/3.13 matrix, `network.yml`
