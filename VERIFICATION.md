@@ -143,13 +143,29 @@ free-model path, not a paid call; it is why the roster was changed.
   is green. No PASS is claimed.
 - Page: `docs/index.html`; the page carries the source video, captions,
   transcript, SPEC, coverage, frame manifests and both reviews.
-- CI/Pages for the case-study PR are pending; add the exact run URLs after merge.
+- Main: `6fcaf0fef8f0bb49d2a8478b0a1db3bc05a41ed8`.
+- CI: run `48053342524` — success (3.9, 3.13, security, artifact check).
+- Pages: run `48053342548` — success.
+- Live page: <https://curtisboadum.github.io/video-to-agent-engine/> — HTTP 200,
+  title “Case study — SDR phone-agent template demo”.
+- Live video: HTTP 200, `video/mp4`, 1,537,959 bytes, SHA-256
+  `540237fa47b58b852c873c8ebedda45dbc2a5ea6c094ac985fa23e0036ff8ca6`.
+  Range `0-1023`: HTTP 206, `content-range: bytes 0-1023/1537959`.
+- Live VTT: 14 cues. `/SPEC.md`, `/coverage.json`, `/qa.json`, `/SHA256SUMS` and
+  the notes links return 200.
+- Player (Playwright + Chrome): duration 60.5, readyState 4, 14 cues, play/pause
+  works, and the only media requests are same-origin.
+- Release: <https://github.com/curtisboadum/video-to-agent-engine/releases/tag/case-study-2026-12-08>
+  — source video, poster, VTT, transcript, SPEC, coverage, QA, artifact zip and
+  `SHA256SUMS`; all hashes verified by downloading the release assets.
+- This VERIFICATION edit is a docs-only child of `6fcaf0f`; the tree covered by
+  the evidence is `6fcaf0f`.
 
 ## Known limits
 
-- CI has not run. The workflows (`ci.yml` 3.9/3.13 matrix, `network.yml`
-  manual, gitleaks + pip-audit) are committed but unverified on GitHub. No
-  Pages workflow is present in this repository.
+- CI has run: hardening on `5b6d7e2` (run `48032886862`) and the case study on
+  `6fcaf0f` (run `48053342524`), both with 3.9/3.13, security and the artifact
+  check green. Pages is configured and deployed.
 - "Offline" means the network test is deselected, not that the machine was
   firewalled. No network namespace was used.
 - Python 3.13 was not executed locally; only 3.9.6 was run here.
@@ -158,12 +174,11 @@ free-model path, not a paid call; it is why the roster was changed.
   and audits that environment. The 3.9 matrix is a compatibility test, not the
   security-audited path.
 - `requirements-optional.txt` pins `google-genai==1.47.0` (last release
-  declaring Python >=3.9), but it was not installed or exercised in this
-  verification.
+  declaring Python >=3.9). It was installed and a text smoke was attempted; the
+  local-video Gemini sample did not succeed, as recorded in the case-study notes.
 - `make verify-network` reads the public catalogue only; it does not run a
   council completion.
-- The coverage walkthrough is synthetic and proves the arithmetic, not coverage
-  of a real video.
-- No full video-to-skill run was performed as part of this verification.
+- The case study is one 60.5 s synthetic demo; it is not a long-video stress
+  test. The coverage walkthrough remains a separate arithmetic check.
 - The Gemini local-file upload path is covered by a fake client in tests; it
   was not exercised against Google.
