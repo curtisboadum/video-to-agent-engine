@@ -60,6 +60,9 @@ make doctor           # python, ffmpeg, ffprobe, yt-dlp, opencode
   security-audited test path is Python 3.10+ (pytest 9; the 3.9 pin is legacy).
 - Never commit keys. Keep `GEMINI_API_KEY`/`OPENROUTER_API_KEY` in the
   environment or user config, never in the repository.
+- Never add assistant attribution to commits, files or releases: no
+  `Generated with ...` footer and no `Co-Authored-By` naming an AI vendor.
+  `make attribution` checks every commit reachable from `HEAD`.
 - Timestamps from vision models are reconstructions. The reconciler deletes
   them; exact on-screen strings win. Frame timestamps come from `frames.py`,
   which measures them from ffmpeg output.

@@ -1,11 +1,12 @@
 PY = $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
 VENV ?= .venv
 
-.PHONY: help venv verify verify-network doctor lint test coverage frames frames-check mutation compile links index artifact-check case-study clean
+.PHONY: help venv verify verify-network doctor lint test attribution coverage frames frames-check mutation compile links index artifact-check case-study clean
 
 help:
 	@echo "make venv           create .venv and install requirements-dev.txt"
-	@echo "make verify         offline checks: ruff, pytest, coverage walk, frames walk, compileall, links, index"
+	@echo "make verify         offline checks: ruff, pytest, attribution, coverage walk, frames walk, compileall, links, index"
+	@echo "make attribution    reject assistant attribution in commit history"
 	@echo "make verify-network live OpenRouter catalogue check (network)"
 	@echo "make frames         extract every decoded frame from the case-study clip"
 	@echo "make frames-check   verify the checked-in manifest proves gap-free coverage"
@@ -17,7 +18,7 @@ venv:
 	$(VENV)/bin/python -m pip install --upgrade pip
 	$(VENV)/bin/pip install -r requirements-dev.txt
 
-verify: lint test coverage frames-check compile links index artifact-check
+verify: lint test attribution coverage frames-check compile links index artifact-check
 	@echo "verify: OK"
 
 verify-network:
@@ -31,6 +32,9 @@ lint:
 
 test:
 	$(PY) -m pytest -q
+
+attribution:
+	$(PY) _tools/check_attribution.py --rev HEAD
 
 coverage:
 	$(PY) _tools/coverage_walk.py

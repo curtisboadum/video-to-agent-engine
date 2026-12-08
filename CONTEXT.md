@@ -94,10 +94,11 @@ Every tracked file is listed here; `_tools/index.py --check` enforces it.
 | `CONTEXT.md` | This system map and file index |
 | `LICENSE` | MIT license (unchanged) |
 | `MODELS.md` | Pinned roster, prices, verification date, rejected IDs |
-| `Makefile` | `venv`, `verify`, `verify-network`, `frames`, `frames-check`, `mutation`, `doctor` |
+| `Makefile` | `venv`, `verify`, `attribution`, `verify-network`, `frames`, `frames-check`, `mutation`, `doctor` |
 | `README.md` | Entry point, coverage example, test commands, claims |
 | `SECURITY.md` | Threat model and reporting path |
 | `VERIFICATION.md` | Baseline failure, post-change evidence, known limits |
+| `_tools/check_attribution.py` | Rejects assistant attribution in commit messages, identities and trees |
 | `_tools/coverage_walk.py` | Runs the documented synthetic audit and asserts 3.0-21.0 s |
 | `_tools/doctor.py` | Reports python, ffmpeg, ffprobe, yt-dlp, opencode |
 | `_tools/frames_walk.py` | Verifies the checked-in sampled manifest has no holes at its rate |
@@ -123,6 +124,7 @@ Every tracked file is listed here; `_tools/index.py --check` enforces it.
 | `skills/video-to-agent/scripts/qa_council.py` | Advisory QA gate over SPEC + artifact |
 | `skills/video-to-agent/scripts/whisper_local.py` | Local ASR backend selection |
 | `tests/fixtures/openrouter-models.json` | Checked-in catalogue snapshot for offline tests |
+| `tests/test_attribution_guard.py` | Guard detection: trailers, identities, file content, ranges |
 | `tests/test_council.py` | Personas, ranking parse, aggregation, stubbed stages |
 | `tests/test_coverage.py` | Chunk plan and coverage arithmetic, exact vs tolerant |
 | `tests/test_frames.py` | Extractor: measured timestamps, gap arithmetic, budget refusal, real ffmpeg run |
@@ -142,6 +144,7 @@ Every tracked file is listed here; `_tools/index.py --check` enforces it.
 ```sh
 make venv
 make verify
+make attribution
 make verify-network
 make frames
 make frames-check
